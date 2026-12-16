@@ -1,4 +1,4 @@
-/* 삶이 있는 신앙 — /admin/ (관리자만). Staged: 1 글 숨기기 · 2 회원 승인 · 3 CSV 내려받기 · 4 공지.
+/* 삶이 있는 신앙 — /admin/ (관리자만). Tabs: 회원 승인 (first) · 글 관리 · 명단 내려받기 · 공지.
  * The page itself is public, but every call is checked on the server (RLS + is_admin()).
  * Hiding the menu is NOT the security; the database refuses non-admins. */
 (function () {
@@ -16,7 +16,30 @@
   }
 
   var TABS = [
-    ['comments', '1 · 글 숨기기', function (pane) {
+    ['members', '회원 승인', function (pane) {
+      var list = h('div');
+      function load() {
+        A.api('POST', '/rest/v1/rpc/admin_members', {}).then(function (rows) {
+          list.textContent = '';
+          list.appendChild(h('p', { class: 'meta', text: '회원 ' + rows.length + '명 · 승인 대기 ' + rows.filter(function (r) { return r.status === 'pending'; }).length + '명' }));
+          var rank = { pending: 0, approved: 1, suspended: 2 };
+          rows.sort(function (a, b) { return rank[a.status] - rank[b.status] || (a.created_at < b.created_at ? 1 : -1); });
+          if (A.repaintAdmin) A.repaintAdmin();
+          rows.forEach(function (m) {
+            var st = { approved: '이용 중', pending: '승인 대기', suspended: '정지' }[m.status];
+            var acts = h('span');
+            if (m.status !== 'approved') acts.appendChild(h('button', { class: 'btn', type: 'button', text: '승인', onclick: function () { set(m.id, 'approved'); } }));
+            if (m.status !== 'suspended' && m.role !== 'admin') acts.appendChild(h('button', { class: 'btn ghost', type: 'button', text: '정지', onclick: function () { if (confirm(m.display_name + ' 님 이용을 멈출까요?')) set(m.id, 'suspended'); } }));
+            list.appendChild(h('div', { class: 'arow' + (m.status === 'pending' ? ' wait1' : '') }, h('p', null, h('b', { text: m.display_name }), ' · ' + m.church + ' · ' + m.dept + (m.role === 'admin' ? ' · 관리자' : '')),
+              h('p', { class: 'meta', text: m.email + ' · 가입 ' + fmt(m.created_at) + ' · 글 ' + m.comment_count + ' · ' + st }), acts));
+          });
+        }, fail);
+      }
+      function set(id, s) { A.api('POST', '/rest/v1/rpc/admin_set_status', { p_id: id, p_status: s }).then(load, fail); }
+      pane.appendChild(h('p', null, '「승인」을 누르면 그 회원이 바로 교사용 PDF를 보고 내려받을 수 있습니다.'));
+      pane.appendChild(list); load();
+    }],
+    ['comments', '글 관리', function (pane) {
       var only = h('select', null, h('option', { value: 'all', text: '최근 글 전체' }), h('option', { value: 'rep', text: '신고된 글' }), h('option', { value: 'hid', text: '가려진 글' }));
       var list = h('div');
       function load() {
@@ -40,27 +63,7 @@
       pane.appendChild(h('p', null, '숨긴 글은 지워지지 않습니다. 「다시 보이기」로 되돌릴 수 있습니다. 신고가 3건 모이면 자동으로 가려집니다.'));
       pane.appendChild(h('label', null, '보기 ', only)); pane.appendChild(list); load();
     }],
-    ['members', '2 · 회원', function (pane) {
-      var list = h('div');
-      function load() {
-        A.api('POST', '/rest/v1/rpc/admin_members', {}).then(function (rows) {
-          list.textContent = '';
-          list.appendChild(h('p', { class: 'meta', text: '회원 ' + rows.length + '명 · 승인 대기 ' + rows.filter(function (r) { return r.status === 'pending'; }).length + '명' }));
-          rows.forEach(function (m) {
-            var st = { approved: '이용 중', pending: '승인 대기', suspended: '정지' }[m.status];
-            var acts = h('span');
-            if (m.status !== 'approved') acts.appendChild(h('button', { class: 'btn', type: 'button', text: '승인', onclick: function () { set(m.id, 'approved'); } }));
-            if (m.status !== 'suspended' && m.role !== 'admin') acts.appendChild(h('button', { class: 'btn ghost', type: 'button', text: '정지', onclick: function () { if (confirm(m.display_name + ' 님 이용을 멈출까요?')) set(m.id, 'suspended'); } }));
-            list.appendChild(h('div', { class: 'arow' }, h('p', null, h('b', { text: m.display_name }), ' · ' + m.church + ' · ' + m.dept + (m.role === 'admin' ? ' · 관리자' : '')),
-              h('p', { class: 'meta', text: m.email + ' · 가입 ' + fmt(m.created_at) + ' · 글 ' + m.comment_count + ' · ' + st }), acts));
-          });
-        }, fail);
-      }
-      function set(id, s) { A.api('POST', '/rest/v1/rpc/admin_set_status', { p_id: id, p_status: s }).then(load, fail); }
-      pane.appendChild(h('p', null, '가입 승인제를 켠 뒤에는, 승인 대기 회원이 승인을 받아야 교사용 PDF를 볼 수 있습니다.'));
-      pane.appendChild(list); load();
-    }],
-    ['csv', '3 · 내려받기', function (pane) {
+    ['csv', '명단 내려받기', function (pane) {
       pane.appendChild(h('p', null, '엑셀에서 바로 열리는 CSV 파일입니다(한글 깨짐 방지 처리). 회원 명단에는 개인정보가 있으니 보관에 주의해 주세요.'));
       pane.appendChild(h('button', { class: 'btn', type: 'button', text: '회원 명단 CSV', onclick: function () {
         A.api('POST', '/rest/v1/rpc/admin_members', {}).then(function (rows) {
@@ -73,7 +76,7 @@
         }, fail);
       } }));
     }],
-    ['notices', '4 · 공지', function (pane) {
+    ['notices', '공지', function (pane) {
       var t = h('input', { type: 'text', maxlength: '80', id: 'n-t' }), b = h('textarea', { maxlength: '2000', id: 'n-b' }), pin = h('input', { type: 'checkbox', id: 'n-p' });
       var list = h('div');
       function load() {

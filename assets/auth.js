@@ -109,6 +109,20 @@
       if (!state.session) a.onclick = function (e) { if (!ON) return; e.preventDefault(); openModal(); };
       else a.onclick = null;
     });
+    paintAdmin();
+  }
+  // administrators get a 「회원 승인」 button with the number of people waiting, on every page
+  function paintAdmin() {
+    var isAdmin = !!(state.session && state.profile && state.profile.role === 'admin' && state.profile.status === 'approved');
+    document.querySelectorAll('.adminbtn').forEach(function (b) { if (!isAdmin) b.remove(); });
+    if (!isAdmin) return;
+    document.querySelectorAll('.loginbtn').forEach(function (a) {
+      if (!a.previousElementSibling || !a.previousElementSibling.classList.contains('adminbtn'))
+        a.parentNode.insertBefore(h('a', { class: 'adminbtn', href: ROOT + 'admin/', text: '회원 승인' }), a);
+    });
+    api('GET', '/rest/v1/profiles?select=id&status=eq.pending').then(function (rows) {
+      document.querySelectorAll('.adminbtn').forEach(function (b) { b.textContent = '회원 승인' + (rows.length ? ' ' + rows.length : ''); b.classList.toggle('has', rows.length > 0); });
+    }, function () {});
   }
 
   // ---------- modal
@@ -148,7 +162,10 @@
           e.preventDefault(); say('확인하는 중…');
           req('POST', '/auth/v1/token?grant_type=password', { email: em.value.trim(), password: pw.value })
             .then(function (s) { save(s); return loadProfile(); })
-            .then(function () { close(); emit(); }, function (er) { say(msg(er), true); });
+            .then(function () {
+              close(); emit();
+              if (state.profile && state.profile.role === 'admin' && !/\/(view|admin)\//.test(location.pathname)) location.href = ROOT + 'admin/';   // administrators land on the approval screen
+            }, function (er) { say(msg(er), true); });
         } }, h('label', { for: 'fwl-em', text: '이메일' }), em, h('label', { for: 'fwl-pw', text: '비밀번호' }), pw,
           h('button', { class: 'go', type: 'submit', text: '로그인' }),
           h('p', { class: 'small' }, '비밀번호가 생각나지 않으면 위의 「비밀번호 찾기」를 누르세요.'));
@@ -281,7 +298,7 @@
     state.session = load();
   }).then(function () { return loadProfile(); }).then(function () { emit(); });
 
-  window.FWLAuth = {
+  window.FWLAuth = { repaintAdmin: paintAdmin,
     configured: ON, root: ROOT, ready: ready, api: api, req: req, h: h, msg: msg, openModal: openModal, logout: logout, save: save,
     user: function () { return state.session && state.session.user; },
     profile: function () { return state.profile; },
