@@ -8,7 +8,7 @@
 window.FWL_CONFIG = {
   url: 'https://zbatkuoctpgnhfkulkbq.supabase.co',
   anonKey: 'sb_publishable_MD_OxwRsNogd76jhsp04Pw_20ZMsYUx',
-  siteUrl: 'https://seungmok43.github.io/faithwithlife',   // 메일 속 링크가 돌아올 주소 (도메인을 옮기면 https://www.faithwithlife.com 으로)
+  siteUrl: 'https://www.faithwithlife.com',   // 메일 속 링크가 돌아올 주소
   mailReady: false,                           // 메일 발송(SMTP)을 연결하면 true → 비밀번호 찾기 메일이 열림
   pdfBucket: 'teacher-pdfs',
   signedUrlSeconds: 300                       // 내려받기 링크 유효 시간(초)
