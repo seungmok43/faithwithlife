@@ -15,11 +15,23 @@
     document.body.appendChild(a); a.click(); a.remove();
   }
 
+  var DEPT = { child: '유년부', elementary: '초등부', middle: '중등부', high: '고등부' };
+  var NAMES = { '/': '처음 화면', '/teachers/': '교사 자료', '/about/': '교재 소개', '/training/': '교사 교육', '/resources/': '세계관 자료', '/faq/': '자주 묻는 질문', '/buy/': '교재 구입', '/contact/': '문의', '/privacy/': '개인정보처리방침', '/worldview-test/': '세계관 자가진단', '/view/': '교사용 자료 보기 화면', '/about/authors.html': '집필진' };
+  function pageName(p) {
+    var m = /^\/teachers\/(child|elementary|middle|high)\/(?:y(\d)\/q(\d)\/l(\d\d)\/)?$/.exec(p);
+    return NAMES[p] || (m ? '교사 자료 · ' + DEPT[m[1]] + (m[2] ? ' ' + m[2] + '년차 ' + m[3] + '분기 ' + (+m[4]) + '과' : '') : p);
+  }
+  function fileName(f) {
+    var m = /^(?:old\/)?y(\d)\/(\w+)\/q(\d)\/l(\d\d)\/teacher-(\w+)\.pdf$/.exec(f);
+    return m ? DEPT[m[2]] + ' ' + m[1] + '년차 ' + m[3] + '분기 ' + (+m[4]) + '과' + (m[5] === 'aids' ? ' 활동 자료' : '') : f;
+  }
+
   var TABS = [
     ['members', '회원 승인', function (pane) {
       var list = h('div');
       function load() {
-        A.api('POST', '/rest/v1/rpc/admin_members', {}).then(function (rows) {
+        Promise.all([A.api('POST', '/rest/v1/rpc/admin_members', {}), A.api('POST', '/rest/v1/rpc/admin_seen', {}).catch(function () { return []; })]).then(function (two) {
+          var rows = two[0], seen = {}; (two[1] || []).forEach(function (x) { seen[x.id] = x.last_seen_at; });
           list.textContent = '';
           list.appendChild(h('p', { class: 'meta', text: '회원 ' + rows.length + '명 · 승인 대기 ' + rows.filter(function (r) { return r.status === 'pending'; }).length + '명' }));
           var rank = { pending: 0, approved: 1, suspended: 2 };
@@ -31,6 +43,7 @@
             if (m.status !== 'approved') acts.appendChild(h('button', { class: 'btn', type: 'button', text: '승인', onclick: function () { set(m.id, 'approved'); } }));
             if (m.status !== 'suspended' && m.role !== 'admin') acts.appendChild(h('button', { class: 'btn ghost', type: 'button', text: '정지', onclick: function () { if (confirm(m.display_name + ' 님 이용을 멈출까요?')) set(m.id, 'suspended'); } }));
             list.appendChild(h('div', { class: 'arow' + (m.status === 'pending' ? ' wait1' : '') }, h('p', null, h('b', { text: m.display_name }), ' · ' + m.church + ' · ' + m.dept + (m.role === 'admin' ? ' · 관리자' : '')),
+              h('p', { class: 'seen', text: '마지막으로 들어온 날 · ' + (fmt(seen[m.id] || m.last_sign_in_at || '') || '아직 없음') }),
               h('p', { class: 'meta', text: m.email + ' · 가입 ' + fmt(m.created_at) + ' · 글 ' + m.comment_count + ' · ' + st }), acts));
           });
         }, fail);
@@ -38,6 +51,30 @@
       function set(id, s) { A.api('POST', '/rest/v1/rpc/admin_set_status', { p_id: id, p_status: s }).then(load, fail); }
       pane.appendChild(h('p', null, '「승인」을 누르면 그 회원이 바로 교사용 PDF를 보고 내려받을 수 있습니다.'));
       pane.appendChild(list); load();
+    }],
+    ['visits', '방문·조회', function (pane) {
+      A.api('POST', '/rest/v1/rpc/admin_stats', {}).then(function (s) {
+        function n(v) { return Number(v || 0).toLocaleString('ko-KR'); }
+        function table(head, rows) {
+          return h('div', { class: 'vt' }, h('table', null, h('thead', null, tr('th', head)), (function () { var b = h('tbody'); rows.forEach(function (r) { b.appendChild(tr('td', r)); }); return b; })()));
+          function tr(tag, cells) { var t = h('tr'); cells.forEach(function (c) { t.appendChild(h(tag, { text: String(c) })); }); return t; }
+        }
+        if (!s.since) pane.appendChild(h('p', { text: '아직 쌓인 기록이 없습니다. 방문이 생기면 이곳에 숫자가 나타납니다.' }));
+        else pane.appendChild(h('p', { class: 'meta', text: fmt(s.since + 'T00:00:00') + '부터 셌습니다. 관리자가 들어온 것은 세지 않습니다.' }));
+        pane.appendChild(table(['', '방문', '본 페이지'], [['오늘', n(s.today.visits), n(s.today.views)], ['최근 7일', n(s.week.visits), n(s.week.views)], ['전체', n(s.total.visits), n(s.total.views)]]));
+        pane.appendChild(h('p', { class: 'meta', text: '「방문」은 한 기기를 하루에 한 번만 셉니다. 사람 수와는 조금 다를 수 있습니다.' }));
+        if (!s.since) return;
+        pane.appendChild(h('h3', { text: '날짜별 방문 (최근 2주)' }));
+        pane.appendChild(table(['날짜', '방문'], s.days.slice().reverse().map(function (d) { return [fmt(d.day + 'T00:00:00'), n(d.visits)]; })));
+        pane.appendChild(h('h3', { text: '많이 본 페이지 (최근 30일)' }));
+        pane.appendChild(s.pages.length ? table(['페이지', '조회'], s.pages.map(function (p) { return [pageName(p.path), n(p.views)]; })) : h('p', { text: '아직 없습니다.' }));
+        pane.appendChild(h('h3', { text: '많이 연 교사용 자료 (전체 기간)' }));
+        var by = {}, list = [];
+        s.files.forEach(function (f) { var k = fileName(f.file); if (!by[k]) { by[k] = [k, 0, 0]; list.push(by[k]); } by[k][1] += +f.opened; by[k][2] += +f.saved; });
+        list.sort(function (a, b) { return b[1] + b[2] - a[1] - a[2]; });
+        pane.appendChild(list.length ? table(['자료', '보기', '내려받기'], list.slice(0, 30).map(function (r) { return [r[0], n(r[1]), n(r[2])]; })) : h('p', { text: '아직 없습니다.' }));
+        pane.appendChild(h('p', { class: 'meta', text: '누가 무엇을 보았는지는 저장하지 않습니다.' }));
+      }, fail);
     }],
     ['comments', '글 관리', function (pane) {
       var only = h('select', null, h('option', { value: 'all', text: '최근 글 전체' }), h('option', { value: 'rep', text: '신고된 글' }), h('option', { value: 'hid', text: '가려진 글' }));

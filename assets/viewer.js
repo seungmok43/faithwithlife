@@ -33,7 +33,7 @@ async function open() {
     const task = pdfjs.getDocument({ url: CFG.url.replace(/\/$/, '') + '/storage/v1' + u, isEvalSupported: false, disableRange: true });   // whole file once: the signed link expires while reading
     task.onProgress = e => { if (e.total) say('여는 중… ' + Math.min(100, Math.round(e.loaded / e.total * 100)) + '%'); };
     doc = await task.promise;
-    await layout(); say('');
+    await layout(); say(''); if (A.track) A.track('pdf:' + key);
   } catch (e) {
     const s = String((e && (e.message || e.error)) || '');
     say(/not.?found/i.test(s) ? '이 자료는 아직 올라오지 않았습니다.' : '열지 못했습니다. 연결을 확인하고 새로고침해 주세요.');

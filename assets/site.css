@@ -456,3 +456,6 @@ h2 small{font-size:.64em;font-weight:700;color:var(--red)}
 .read .les{color:var(--red)}
 .read .quote p{margin:0 0 16px}.read .quote .who{font-size:21px;margin-bottom:12px}
 @media(max-width:760px){.read p,.read dd,.lens p{font-size:17.5px;line-height:1.85}.read h2{font-size:25px}.read .steps{padding-left:20px}.read .steps ul{margin-left:-20px}}
+
+/* admin: visits */
+.seen{font-size:15px;margin:2px 0}.vt{overflow-x:auto;margin:8px 0 14px}.vt table{border-collapse:collapse;width:100%;max-width:620px}.vt th,.vt td{border-bottom:1px solid var(--olive);padding:8px 10px 8px 0;text-align:left;font-size:16px}.vt th:not(:first-child),.vt td:not(:first-child){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}

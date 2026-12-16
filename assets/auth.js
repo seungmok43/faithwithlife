@@ -260,7 +260,7 @@
         .then(function (r) {
           var u = r.signedURL || r.signedUrl; if (!u) throw r;
           location.href = BASE + '/storage/v1' + u + (u.indexOf('?') >= 0 ? '&' : '?') + 'download=' + encodeURIComponent(a.getAttribute('data-name') || '');
-          a.textContent = old;
+          a.textContent = old; track('dl:' + a.getAttribute('data-pdf'));
         }, function (er) {
           a.textContent = old;
           var s = (er && (er.message || er.error)) || '';
@@ -284,6 +284,21 @@
       }, function () {});
   }
 
+  // ---------- visit counts: numbers per page only, never who read what (supabase/003_visits.sql)
+  var LIVE = location.protocol === 'https:' && (CFG.siteUrl || '').indexOf(location.host) >= 0;
+  function track(path) {
+    if (!ON || !LIVE) return;
+    var fresh = false, day = new Date().toDateString();
+    try { fresh = path.charAt(0) === '/' && localStorage.getItem('fwl_day') !== day; if (fresh) localStorage.setItem('fwl_day', day); } catch (e) {}
+    token().then(function (t) { return req('POST', '/rest/v1/rpc/track', { p_path: path, p_new: fresh }, t); }).catch(function () {});
+  }
+  function trackPage() {
+    var base = new URL(ROOT).pathname, p = location.pathname;
+    if (p.indexOf(base) !== 0 || /^페이지 없음/.test(document.title)) return;
+    p = '/' + p.slice(base.length).replace(/index\.html$/, '');
+    if (!/^\/(admin|account)\//.test(p)) track(p); else if (state.session) track('');   // '' = last-visit day only
+  }
+
   // ---------- start
   var ready = Promise.resolve().then(function () {
     if (!ON) { document.documentElement.classList.add('fwl-off'); return; }
@@ -297,8 +312,9 @@
     }
     state.session = load();
   }).then(function () { return loadProfile(); }).then(function () { emit(); });
+  ready.then(trackPage);
 
-  window.FWLAuth = { repaintAdmin: paintAdmin,
+  window.FWLAuth = { repaintAdmin: paintAdmin, track: track,
     configured: ON, root: ROOT, ready: ready, api: api, req: req, h: h, msg: msg, openModal: openModal, logout: logout, save: save,
     user: function () { return state.session && state.session.user; },
     profile: function () { return state.profile; },
