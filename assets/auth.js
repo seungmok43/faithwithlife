@@ -189,7 +189,7 @@
           h('label', { for: 'fwl-dp', text: '섬기는 부서' }), dp,
           h('label', { for: 'fwl-em2', text: '이메일' }), em,
           h('label', { for: 'fwl-pw2', text: '비밀번호 (8자 이상)' }), pw,
-          h('label', { class: 'ck', for: 'fwl-ok' }, ok, h('span', null, '(필수) 만 14세 이상이며, 이름·교회·부서·이메일을 회원 관리와 자료 제공에 쓰고 해외 서버(Supabase)에 보관하는 데 동의합니다. ',
+          h('label', { class: 'ck', for: 'fwl-ok' }, ok, h('span', null, '(필수) 만 14세 이상이며, 이름·교회·부서·이메일을 회원 관리와 자료 제공에 쓰고 미국 회사 Supabase의 서버(서울)에 보관하는 데 동의합니다. ',
             h('a', { href: ROOT + 'privacy/', target: '_blank', text: '개인정보처리방침 보기' }))),
           h('button', { class: 'go', type: 'submit', text: '가입하기' }));
       },
@@ -251,7 +251,7 @@
             if (win) win.close();
             a.textContent = old;
             var s = (er && (er.message || er.error)) || '';
-            alert(/not found|Object not found/i.test(s) ? '이 파일은 아직 올라오지 않았습니다.' : (state.profile && state.profile.status !== 'approved' ? '회원 승인 뒤에 내려받을 수 있습니다.' : msg(er)));
+            alert(state.profile && state.profile.status !== 'approved' ? '관리자가 승인하면 보고 내려받으실 수 있습니다. 조금만 기다려 주세요.' : (/not found/i.test(s) ? '이 파일은 아직 올라오지 않았습니다.' : msg(er)));
           });
       });
     });

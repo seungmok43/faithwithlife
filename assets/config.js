@@ -6,8 +6,8 @@
  * 두 값이 비어 있으면 회원 기능은 「준비 중」으로 보이고, 사이트 읽기는 그대로 됩니다.
  */
 window.FWL_CONFIG = {
-  url: '',
-  anonKey: '',
+  url: 'https://zbatkuoctpgnhfkulkbq.supabase.co',
+  anonKey: 'sb_publishable_MD_OxwRsNogd76jhsp04Pw_20ZMsYUx',
   siteUrl: 'https://seungmok43.github.io/faithwithlife',   // 메일 속 링크가 돌아올 주소 (도메인을 옮기면 https://www.faithwithlife.com 으로)
   mailReady: false,                           // 메일 발송(SMTP)을 연결하면 true → 비밀번호 찾기 메일이 열림
   pdfBucket: 'teacher-pdfs',
