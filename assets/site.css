@@ -373,3 +373,28 @@ h2 small{font-size:.64em;font-weight:700;color:var(--red)}
 }
 
 .fwl-offonly{display:none}html.fwl-off .fwl-offonly{display:inline}
+
+/* ---- 교사 자료 찾기: 부서 → 연차 → 분기 (teachers.js) */
+#find{margin-top:26px;border-top:1.5px solid var(--hunter)}
+#find .pk{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--olive)}
+#find .pk>b{font-size:16px}
+#find .opt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#find .opt.three{grid-template-columns:repeat(3,1fr)}
+#find button{font:inherit;font-size:17px;font-weight:700;line-height:1.35;min-height:50px;padding:7px 6px;background:#fff;color:var(--hunter);border:1.5px solid var(--hunter);border-radius:10px;cursor:pointer;word-break:keep-all}
+#find button small{display:block;font-size:13px;font-weight:500}
+#find button[aria-pressed=true]{background:var(--hunter);color:#fff}
+#find button:focus-visible{outline:3px solid var(--flame);outline-offset:2px}
+#find .pk.s{border-bottom:0}
+.tset{margin-top:34px}.tset h2{font-size:24px;margin:0 0 4px}.tset h2 small{font-size:17px;font-weight:600;color:var(--mute)}
+.tset ol{list-style:none;margin:14px 0 0;padding:0;border-top:1.5px solid var(--hunter)}
+.tset li{display:grid;grid-template-columns:48px 1fr auto;gap:6px 12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--olive)}
+.tset li[hidden],.tset[hidden]{display:none}
+.tset .n{font-weight:800;font-size:17px}.tset .t{font-size:18px;font-weight:700;line-height:1.45;text-decoration:none;color:inherit}
+.tset .t small{display:block;font-size:14px;font-weight:500;color:var(--mute)}
+.tset .bt{display:flex;gap:8px}.tset .bt .btn{margin:0;min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+@media (max-width:760px){
+  #find .pk{grid-template-columns:1fr;gap:8px;padding:12px 0}
+  #find .opt{gap:6px}#find button{font-size:16px;padding:6px 2px}#find button small{font-size:12px}
+  .tset{margin-top:28px}.tset h2{font-size:21px}.tset h2 small{display:block;font-size:16px}
+  .tset li{grid-template-columns:44px 1fr}.tset .bt{grid-column:1/-1}.tset .bt .btn{flex:1;padding-left:6px;padding-right:6px}
+}
