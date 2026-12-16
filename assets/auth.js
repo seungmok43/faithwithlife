@@ -50,7 +50,10 @@
 
   // ---------- HTTP
   function req(method, path, body, token, extra) {
-    var hd = { apikey: CFG.anonKey, Authorization: 'Bearer ' + (token || CFG.anonKey) };
+    var hd = { apikey: CFG.anonKey };
+    // new sb_publishable_ keys go on apikey only; Bearer carries the member's token (or a legacy JWT anon key)
+    var bearer = token || (/^eyJ/.test(CFG.anonKey) ? CFG.anonKey : '');
+    if (bearer) hd.Authorization = 'Bearer ' + bearer;
     if (body !== undefined) hd['Content-Type'] = 'application/json';
     if (extra) for (var k in extra) hd[k] = extra[k];
     return fetch(BASE + path, { method: method, headers: hd, body: body === undefined ? undefined : JSON.stringify(body) })
@@ -165,7 +168,16 @@
           req('POST', '/auth/v1/signup?redirect_to=' + encodeURIComponent(CFG.siteUrl + '/account/'),
             { email: em.value.trim(), password: pw.value, data: { display_name: nm.value.trim(), church: ch.value.trim(), dept: dp.value, consent: 'yes' } })
             .then(function (r) {
-              if (r && r.access_token) { save(r); return loadProfile().then(function () { close(); emit(); }); }
+              if (r && r.access_token) {
+                save(r);
+                return loadProfile().then(function () {
+                  emit(); body.textContent = ''; say('');
+                  var wait = !state.profile || state.profile.status !== 'approved';
+                  body.appendChild(h('div', null, h('p', { class: 'why' }, '가입 신청이 되었습니다.'),
+                    h('p', null, wait ? '관리자가 승인하면 교사용 자료를 보고 내려받으실 수 있습니다. 승인된 뒤 이 이메일과 비밀번호로 로그인해 주세요.' : '이제 교사용 자료를 보고 내려받으실 수 있습니다.'),
+                    h('button', { class: 'go', type: 'button', text: '확인', onclick: function () { close(); } })));
+                });
+              }
               body.textContent = '';
               body.appendChild(h('div', null, h('p', { class: 'why' }, em.value.trim() + ' 으로 확인 메일을 보냈습니다.'),
                 h('p', null, '메일함에서 「삶이 있는 신앙 가입 확인」 메일을 열고 버튼을 누르시면 가입이 끝납니다. 몇 분이 지나도 없으면 스팸함을 보세요.')));
@@ -182,6 +194,8 @@
           h('button', { class: 'go', type: 'submit', text: '가입하기' }));
       },
       reset: function () {
+        if (!CFG.mailReady) return h('div', null, h('p', null, '비밀번호를 잊으셨으면 문의 페이지의 이메일로 알려 주세요. 다시 정하실 수 있게 도와 드리겠습니다.'),
+          h('p', null, h('a', { href: ROOT + 'contact/', text: '문의 페이지로 가기' })));
         var em = h('input', { type: 'email', id: 'fwl-em3', autocomplete: 'email', required: true });
         return h('form', { onsubmit: function (e) {
           e.preventDefault(); say('보내는 중…');
