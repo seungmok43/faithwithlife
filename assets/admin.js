@@ -1,0 +1,118 @@
+/* 삶이 있는 신앙 — /admin/ (관리자만). Staged: 1 글 숨기기 · 2 회원 승인 · 3 CSV 내려받기 · 4 공지.
+ * The page itself is public, but every call is checked on the server (RLS + is_admin()).
+ * Hiding the menu is NOT the security; the database refuses non-admins. */
+(function () {
+  'use strict';
+  var A = window.FWLAuth, box = document.getElementById('admin'); if (!A || !box) return;
+  var h = A.h;
+  function fmt(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate(); }
+  function fail(er) { alert(A.msg(er)); }
+
+  function csv(name, rows, cols) {
+    var esc = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var text = '﻿' + [cols.map(function (c) { return c[1]; }).join(',')].concat(rows.map(function (r) { return cols.map(function (c) { return esc(r[c[0]]); }).join(','); })).join('\r\n');
+    var a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })), download: name });
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  var TABS = [
+    ['comments', '1 · 글 숨기기', function (pane) {
+      var only = h('select', null, h('option', { value: 'all', text: '최근 글 전체' }), h('option', { value: 'rep', text: '신고된 글' }), h('option', { value: 'hid', text: '가려진 글' }));
+      var list = h('div');
+      function load() {
+        var q = '/rest/v1/comments?select=id,resource_path,q_id,author_name,author_church,body,created_at,hidden,report_count&order=created_at.desc&limit=200';
+        if (only.value === 'rep') q += '&report_count=gt.0'; if (only.value === 'hid') q += '&hidden=is.true';
+        A.api('GET', q).then(function (rows) {
+          list.textContent = '';
+          if (!rows.length) list.appendChild(h('p', { class: 'wait', text: '해당하는 글이 없습니다.' }));
+          rows.forEach(function (c) {
+            var btn = h('button', { class: 'btn' + (c.hidden ? '' : ' ghost'), type: 'button', text: c.hidden ? '다시 보이기' : '숨기기', onclick: function () {
+              A.api('PATCH', '/rest/v1/comments?id=eq.' + c.id, { hidden: !c.hidden }).then(load, fail);
+            } });
+            list.appendChild(h('div', { class: 'arow' + (c.hidden ? ' hid' : '') },
+              h('p', { class: 'meta' }, h('b', { text: c.author_name }), ' ' + c.author_church + ' · ' + fmt(c.created_at) + (c.report_count ? ' · 신고 ' + c.report_count : '') + (c.hidden ? ' · 가려짐' : '')),
+              h('p', { class: 'meta' }, h('a', { href: '..' + c.resource_path, text: c.resource_path }), c.q_id ? ' · 질문 ' + c.q_id : ''),
+              h('p', { class: 'bd', text: c.body }), btn));
+          });
+        }, fail);
+      }
+      only.addEventListener('change', load);
+      pane.appendChild(h('p', null, '숨긴 글은 지워지지 않습니다. 「다시 보이기」로 되돌릴 수 있습니다. 신고가 3건 모이면 자동으로 가려집니다.'));
+      pane.appendChild(h('label', null, '보기 ', only)); pane.appendChild(list); load();
+    }],
+    ['members', '2 · 회원', function (pane) {
+      var list = h('div');
+      function load() {
+        A.api('POST', '/rest/v1/rpc/admin_members', {}).then(function (rows) {
+          list.textContent = '';
+          list.appendChild(h('p', { class: 'meta', text: '회원 ' + rows.length + '명 · 승인 대기 ' + rows.filter(function (r) { return r.status === 'pending'; }).length + '명' }));
+          rows.forEach(function (m) {
+            var st = { approved: '이용 중', pending: '승인 대기', suspended: '정지' }[m.status];
+            var acts = h('span');
+            if (m.status !== 'approved') acts.appendChild(h('button', { class: 'btn', type: 'button', text: '승인', onclick: function () { set(m.id, 'approved'); } }));
+            if (m.status !== 'suspended' && m.role !== 'admin') acts.appendChild(h('button', { class: 'btn ghost', type: 'button', text: '정지', onclick: function () { if (confirm(m.display_name + ' 님 이용을 멈출까요?')) set(m.id, 'suspended'); } }));
+            list.appendChild(h('div', { class: 'arow' }, h('p', null, h('b', { text: m.display_name }), ' · ' + m.church + ' · ' + m.dept + (m.role === 'admin' ? ' · 관리자' : '')),
+              h('p', { class: 'meta', text: m.email + ' · 가입 ' + fmt(m.created_at) + ' · 글 ' + m.comment_count + ' · ' + st }), acts));
+          });
+        }, fail);
+      }
+      function set(id, s) { A.api('POST', '/rest/v1/rpc/admin_set_status', { p_id: id, p_status: s }).then(load, fail); }
+      pane.appendChild(h('p', null, '가입 승인제를 켠 뒤에는, 승인 대기 회원이 승인을 받아야 교사용 PDF를 볼 수 있습니다.'));
+      pane.appendChild(list); load();
+    }],
+    ['csv', '3 · 내려받기', function (pane) {
+      pane.appendChild(h('p', null, '엑셀에서 바로 열리는 CSV 파일입니다(한글 깨짐 방지 처리). 회원 명단에는 개인정보가 있으니 보관에 주의해 주세요.'));
+      pane.appendChild(h('button', { class: 'btn', type: 'button', text: '회원 명단 CSV', onclick: function () {
+        A.api('POST', '/rest/v1/rpc/admin_members', {}).then(function (rows) {
+          csv('회원명단.csv', rows, [['display_name', '이름'], ['church', '교회'], ['dept', '부서'], ['email', '이메일'], ['status', '상태'], ['role', '역할'], ['created_at', '가입일'], ['comment_count', '글 수']]);
+        }, fail);
+      } }));
+      pane.appendChild(h('button', { class: 'btn ghost', type: 'button', text: '글 전체 CSV', onclick: function () {
+        A.api('GET', '/rest/v1/comments?select=created_at,author_name,author_church,resource_path,q_id,body,hidden,report_count&order=created_at.asc&limit=10000').then(function (rows) {
+          csv('글전체.csv', rows, [['created_at', '쓴 때'], ['author_name', '이름'], ['author_church', '교회'], ['resource_path', '자료'], ['q_id', '질문'], ['body', '글'], ['hidden', '가려짐'], ['report_count', '신고']]);
+        }, fail);
+      } }));
+    }],
+    ['notices', '4 · 공지', function (pane) {
+      var t = h('input', { type: 'text', maxlength: '80', id: 'n-t' }), b = h('textarea', { maxlength: '2000', id: 'n-b' }), pin = h('input', { type: 'checkbox', id: 'n-p' });
+      var list = h('div');
+      function load() {
+        A.api('GET', '/rest/v1/notices?select=*&order=created_at.desc').then(function (rows) {
+          list.textContent = '';
+          rows.forEach(function (n) {
+            list.appendChild(h('div', { class: 'arow' }, h('p', null, h('b', { text: n.title }), ' · ' + fmt(n.created_at) + (n.pinned ? ' · 고정' : '') + (n.published ? ' · 게시 중' : ' · 내림')),
+              h('p', { class: 'bd', text: n.body }),
+              h('button', { class: 'btn ghost', type: 'button', text: n.published ? '내리기' : '다시 게시', onclick: function () { A.api('PATCH', '/rest/v1/notices?id=eq.' + n.id, { published: !n.published }).then(load, fail); } }),
+              h('button', { class: 'btn ghost', type: 'button', text: '지우기', onclick: function () { if (confirm('지울까요?')) A.api('DELETE', '/rest/v1/notices?id=eq.' + n.id).then(load, fail); } })));
+          });
+        }, fail);
+      }
+      pane.appendChild(h('form', { onsubmit: function (e) {
+        e.preventDefault(); if (!t.value.trim()) return;
+        A.api('POST', '/rest/v1/notices', { title: t.value.trim(), body: b.value.trim(), pinned: pin.checked, published: true }).then(function () { t.value = ''; b.value = ''; pin.checked = false; load(); }, fail);
+      } }, h('label', { for: 'n-t', text: '제목' }), t, h('label', { for: 'n-b', text: '내용' }), b,
+        h('label', { class: 'ck', for: 'n-p' }, pin, ' 맨 위에 고정'), h('button', { class: 'btn', type: 'submit', text: '공지 올리기' })));
+      pane.appendChild(h('p', { class: 'meta', text: '올린 공지는 처음 화면 「알림」 칸에 바로 보입니다(사이트를 다시 만들 필요 없음).' }));
+      pane.appendChild(list); load();
+    }]
+  ];
+
+  function paint() {
+    box.textContent = '';
+    if (!A.configured) { box.appendChild(h('p', { class: 'wait', text: '회원 기능 설정 전입니다. 설정이 끝나면 관리자 계정으로 이곳을 씁니다.' })); return; }
+    var p = A.profile();
+    if (!A.user()) { box.appendChild(h('button', { class: 'btn', type: 'button', text: '관리자 로그인', onclick: function () { A.openModal(); } })); return; }
+    if (!p || p.role !== 'admin') { box.appendChild(h('p', { class: 'flag', text: '관리자만 쓸 수 있는 화면입니다.' })); return; }
+    var bar = h('div', { class: 'subnav', role: 'tablist' }), pane = h('div', { class: 'apane' });
+    TABS.forEach(function (t, i) {
+      var b = h('button', { class: 'tabbtn', type: 'button', role: 'tab', text: t[1], onclick: function () { open(i); } });
+      bar.appendChild(b);
+    });
+    function open(i) {
+      Array.prototype.forEach.call(bar.children, function (b, j) { b.setAttribute('aria-selected', i === j ? 'true' : 'false'); });
+      pane.textContent = ''; TABS[i][2](pane);
+    }
+    box.appendChild(bar); box.appendChild(pane); open(0);
+  }
+  A.ready.then(paint); A.onChange(paint);
+})();
