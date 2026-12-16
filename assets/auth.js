@@ -230,30 +230,25 @@
   }
 
   // ---------- members-only PDF buttons: <a data-pdf="y3/high/q1/l05/teacher-a5.pdf" data-name="…">
+  // data-mode="view" opens the reading page of this site (/view/); without it the file is downloaded
   function wirePdf() {
-    document.querySelectorAll('a[data-pdf]').forEach(function (a) {
-      a.addEventListener('click', function (e) {
-        if (!ON) return;   // no backend yet: the link goes to the account page, which explains
-        e.preventDefault();
-        if (!state.session) { openModal('교사용 PDF는 로그인한 회원만 보고 내려받을 수 있습니다. 로그인하거나 가입해 주세요.'); return; }
-        var old = a.getAttribute('data-label') || a.textContent; a.setAttribute('data-label', old);
-        var view = a.getAttribute('data-mode') === 'view';
-        var win = view ? window.open('', '_blank') : null;   // opened on the click itself so the browser does not block it
-        a.textContent = '링크 만드는 중…';
-        api('POST', '/storage/v1/object/sign/' + CFG.pdfBucket + '/' + a.getAttribute('data-pdf'), { expiresIn: CFG.signedUrlSeconds || 300 })
-          .then(function (r) {
-            var u = r.signedURL || r.signedUrl; if (!u) throw r;
-            var full = BASE + '/storage/v1' + u;
-            if (view) { if (win) win.location.href = full; else location.href = full; }
-            else location.href = full + (u.indexOf('?') >= 0 ? '&' : '?') + 'download=' + encodeURIComponent(a.getAttribute('data-name') || '');
-            a.textContent = old;
-          }, function (er) {
-            if (win) win.close();
-            a.textContent = old;
-            var s = (er && (er.message || er.error)) || '';
-            alert(state.profile && state.profile.status !== 'approved' ? '관리자가 승인하면 보고 내려받으실 수 있습니다. 조금만 기다려 주세요.' : (/not found/i.test(s) ? '이 파일은 아직 올라오지 않았습니다.' : msg(er)));
-          });
-      });
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[data-pdf]'); if (!a || !ON) return;   // no backend yet: the link goes to the account page, which explains
+      e.preventDefault();
+      if (!state.session) { openModal('교사용 PDF는 로그인한 회원만 보고 내려받을 수 있습니다. 로그인하거나 가입해 주세요.'); return; }
+      if (a.getAttribute('data-mode') === 'view') { location.href = ROOT + 'view/?f=' + encodeURIComponent(a.getAttribute('data-pdf')); return; }
+      var old = a.getAttribute('data-label') || a.textContent; a.setAttribute('data-label', old);
+      a.textContent = '받는 중…';
+      api('POST', '/storage/v1/object/sign/' + CFG.pdfBucket + '/' + a.getAttribute('data-pdf'), { expiresIn: CFG.signedUrlSeconds || 300 })
+        .then(function (r) {
+          var u = r.signedURL || r.signedUrl; if (!u) throw r;
+          location.href = BASE + '/storage/v1' + u + (u.indexOf('?') >= 0 ? '&' : '?') + 'download=' + encodeURIComponent(a.getAttribute('data-name') || '');
+          a.textContent = old;
+        }, function (er) {
+          a.textContent = old;
+          var s = (er && (er.message || er.error)) || '';
+          alert(state.profile && state.profile.status !== 'approved' ? '관리자가 승인하면 보고 내려받으실 수 있습니다. 조금만 기다려 주세요.' : (/not found/i.test(s) ? '이 파일은 아직 올라오지 않았습니다.' : msg(er)));
+        });
     });
   }
 
@@ -294,6 +289,6 @@
     reloadProfile: function () { return loadProfile().then(function () { emit(); }); },
     onChange: function (f) { listeners.push(f); }
   };
-  document.addEventListener('DOMContentLoaded', function () { paintHeader(); wirePdf(); notices(); });
-  if (document.readyState !== 'loading') { paintHeader(); wirePdf(); notices(); }
+  function init() { paintHeader(); wirePdf(); notices(); }   // once only
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

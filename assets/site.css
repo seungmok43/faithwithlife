@@ -398,3 +398,16 @@ h2 small{font-size:.64em;font-weight:700;color:var(--red)}
   .tset{margin-top:28px}.tset h2{font-size:21px}.tset h2 small{display:block;font-size:16px}
   .tset li{grid-template-columns:44px 1fr}.tset .bt{grid-column:1/-1}.tset .bt .btn{flex:1;padding-left:6px;padding-right:6px}
 }
+
+/* ---- /view/ : PDF 웹에서 보기 (viewer.js) */
+.vbar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1.5px solid var(--hunter);display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 0}
+.vbar h1{font-size:19px;margin:0;flex:1 1 220px;line-height:1.4}
+.vbar .btn,.vbar button{margin:0;font:inherit;font-size:15px;font-weight:700;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:6px 14px;border:1.5px solid var(--hunter);border-radius:99px;background:#fff;color:var(--hunter);cursor:pointer;text-decoration:none}
+.vbar .btn.dl{background:var(--hunter);color:#fff}.vbar .btn[hidden]{display:none}
+#v-n{font-weight:700;min-width:62px;text-align:center}
+#v-msg{padding:60px 0;text-align:center;font-size:18px}
+.vscroll{overflow-x:auto;margin:14px auto 0;max-width:900px}
+#v-pages .vp{background:#fff;border:1px solid var(--olive);margin:0 0 14px;width:100%}
+#v-pages canvas{display:block;width:100%;height:auto}
+@media (max-width:760px){.vbar{gap:6px}.vbar h1{flex-basis:100%;font-size:17px}.vbar .btn,.vbar button{padding:6px 12px}.vscroll{margin-left:-14px;margin-right:-14px}}
+@media (max-width:760px){.vbar{margin:0 -20px;padding-left:20px;padding-right:20px}}
