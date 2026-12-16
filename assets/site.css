@@ -435,3 +435,24 @@ h2 small{font-size:.64em;font-weight:700;color:var(--red)}
 @media (max-width:1000px){.buy4{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:760px){.buy4{gap:14px 12px}.buy4 .pic{padding:16px 10px}.buy4 .pic img{height:178px}.buy4 .tx{padding:14px 12px 0}.buy4 b{font-size:19px}.buy4 em{font-size:15.5px;letter-spacing:-.03em}.buy4 small{font-size:13px}.buy4 .btn{margin:auto 12px 14px;font-size:16px;padding:8px 0}.buy4 .tx{margin-bottom:12px}}
 .buy4 small i{font-style:normal}@media (max-width:760px){.buy4 small i{display:none}.buy4 small .nw{display:block}}
+
+/* ---- 교재 소개: 읽기 좋은 문단과 강조 (음영=요지 · 굵게=핵심 말 · 밑줄=눈여겨볼 대목) */
+.read p,.read dd,.lens p{font-size:18px;line-height:1.9}
+.read p{margin:0 0 18px}
+.read h2{font-size:28px;margin-bottom:22px}
+.read h3{font-size:21px;margin:0 0 8px}
+.read mark,.lens mark{background:#F6E3B0;color:inherit;font-weight:700;padding:2px 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.read u,.lens u{text-decoration:underline;text-decoration-color:var(--flame);text-decoration-thickness:2px;text-underline-offset:5px}
+.read .step,.read .who,.read .src,.lens .step{line-height:1.6}
+.lens .step{font-size:15px}
+.read .sub{font-size:18px;font-weight:700;color:var(--hunter);line-height:1.6}
+.read.two{grid-template-columns:1fr;gap:56px}
+.read .steps>li{margin:0 0 34px}
+.read .steps ul{list-style:none;padding:0;margin:4px 0 0}
+.read .steps ul li{font-size:18px;line-height:1.8;background:var(--warm);border-left:5px solid var(--olive);padding:14px 18px;margin:10px 0}
+.read .yr2{display:inline-block;color:var(--red)}
+.read .qlist dt{font-size:21px;margin:38px 0 14px;padding-bottom:6px}
+.read .qlist dd p{margin:0 0 12px}
+.read .les{color:var(--red)}
+.read .quote p{margin:0 0 16px}.read .quote .who{font-size:21px;margin-bottom:12px}
+@media(max-width:760px){.read p,.read dd,.lens p{font-size:17.5px;line-height:1.85}.read h2{font-size:25px}.read .steps{padding-left:20px}.read .steps ul{margin-left:-20px}}
