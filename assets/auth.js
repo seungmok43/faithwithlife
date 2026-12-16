@@ -121,7 +121,12 @@
         a.parentNode.insertBefore(h('a', { class: 'adminbtn', href: ROOT + 'admin/', text: '회원 승인' }), a);
     });
     api('GET', '/rest/v1/profiles?select=id&status=eq.pending').then(function (rows) {
-      document.querySelectorAll('.adminbtn').forEach(function (b) { b.textContent = '회원 승인' + (rows.length ? ' ' + rows.length : ''); b.classList.toggle('has', rows.length > 0); });
+      document.querySelectorAll('.adminbtn:not(.talkbtn)').forEach(function (b) { b.textContent = '회원 승인' + (rows.length ? ' ' + rows.length : ''); b.classList.toggle('has', rows.length > 0); });
+    }, function () {});
+    // 「강의 신청 N」 appears only while new requests wait
+    api('GET', '/rest/v1/talk_requests?select=id&status=eq.new').then(function (rows) {
+      document.querySelectorAll('.talkbtn').forEach(function (b) { b.remove(); });
+      if (rows.length) document.querySelectorAll('.adminbtn').forEach(function (b) { b.parentNode.insertBefore(h('a', { class: 'adminbtn talkbtn has', href: ROOT + 'admin/?t#talks', text: '강의 신청 ' + rows.length }), b); });
     }, function () {});
   }
 

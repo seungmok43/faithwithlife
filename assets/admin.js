@@ -1,4 +1,4 @@
-/* 삶이 있는 신앙 — /admin/ (관리자만). Tabs: 회원 승인 (first) · 글 관리 · 명단 내려받기 · 공지.
+/* 삶이 있는 신앙 — /admin/ (관리자만). Tabs: 회원 승인 (first) · 강의 신청 · 방문·조회 · 글 관리 · 명단 내려받기 · 공지.
  * The page itself is public, but every call is checked on the server (RLS + is_admin()).
  * Hiding the menu is NOT the security; the database refuses non-admins. */
 (function () {
@@ -50,6 +50,29 @@
       }
       function set(id, s) { A.api('POST', '/rest/v1/rpc/admin_set_status', { p_id: id, p_status: s }).then(load, fail); }
       pane.appendChild(h('p', null, '「승인」을 누르면 그 회원이 바로 교사용 PDF를 보고 내려받을 수 있습니다.'));
+      pane.appendChild(list); load();
+    }],
+    ['talks', '강의 신청', function (pane) {
+      var list = h('div');
+      function load() {
+        A.api('GET', '/rest/v1/talk_requests?select=*&order=created_at.desc&limit=300').then(function (rows) {
+          list.textContent = ''; if (A.repaintAdmin) A.repaintAdmin();
+          var fresh = rows.filter(function (r) { return r.status === 'new'; }).length;
+          list.appendChild(h('p', { class: 'meta', text: rows.length ? '신청 ' + rows.length + '건 · 새 신청 ' + fresh + '건' : '아직 들어온 신청이 없습니다.' }));
+          rows.sort(function (x, y) { return (x.status === 'done') - (y.status === 'done') || (x.created_at < y.created_at ? 1 : -1); });
+          rows.forEach(function (r) {
+            var info = [['듣는 사람', r.audience], ['희망하는 때', r.wish_date], ['장소', r.place]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ': ' + x[1]; }).join(' · ');
+            list.appendChild(h('div', { class: 'arow' + (r.status === 'new' ? ' wait1' : '') },
+              h('p', null, h('b', { text: r.name }), ' · ' + r.church + ' · ' + r.topic),
+              h('p', null, h('a', { href: 'tel:' + r.phone.replace(/[^0-9+]/g, ''), text: r.phone }), r.email ? ' · ' : '', r.email ? h('a', { href: 'mailto:' + r.email, text: r.email }) : null),
+              info ? h('p', { text: info }) : null, r.note ? h('p', { class: 'bd', text: r.note }) : null,
+              h('p', { class: 'meta', text: fmt(r.created_at) + ' 신청 · ' + (r.status === 'new' ? '새 신청' : '연락함') }),
+              h('button', { class: 'btn' + (r.status === 'new' ? '' : ' ghost'), type: 'button', text: r.status === 'new' ? '연락했음' : '새 신청으로 되돌리기', onclick: function () { A.api('PATCH', '/rest/v1/talk_requests?id=eq.' + r.id, { status: r.status === 'new' ? 'done' : 'new' }).then(load, fail); } }),
+              h('button', { class: 'btn ghost', type: 'button', text: '지우기', onclick: function () { if (confirm(r.name + ' 님의 신청을 지울까요? 되돌릴 수 없습니다.')) A.api('DELETE', '/rest/v1/talk_requests?id=eq.' + r.id).then(load, fail); } })));
+          });
+        }, fail);
+      }
+      pane.appendChild(h('p', null, '「교사 교육」 화면에서 들어온 세미나 · 강의 신청입니다. 연락을 마치면 「연락했음」을 누르고, 일이 끝나면 지워 주세요(보관은 길어도 1년).'));
       pane.appendChild(list); load();
     }],
     ['visits', '방문·조회', function (pane) {
@@ -152,7 +175,7 @@
       Array.prototype.forEach.call(bar.children, function (b, j) { b.setAttribute('aria-selected', i === j ? 'true' : 'false'); });
       pane.textContent = ''; TABS[i][2](pane);
     }
-    box.appendChild(bar); box.appendChild(pane); open(0);
+    box.appendChild(bar); box.appendChild(pane); open(location.hash === '#talks' ? 1 : 0);
   }
   A.ready.then(paint); A.onChange(paint);
 })();

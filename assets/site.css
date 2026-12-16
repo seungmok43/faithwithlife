@@ -459,3 +459,19 @@ h2 small{font-size:.64em;font-weight:700;color:var(--red)}
 
 /* admin: visits */
 .seen{font-size:15px;margin:2px 0}.vt{overflow-x:auto;margin:8px 0 14px}.vt table{border-collapse:collapse;width:100%;max-width:620px}.vt th,.vt td{border-bottom:1px solid var(--olive);padding:8px 10px 8px 0;text-align:left;font-size:16px}.vt th:not(:first-child),.vt td:not(:first-child){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* ---- seminar request form */
+.talkf{max-width:720px;margin-top:22px}.talkf p{margin:0 0 16px}
+.talkf .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.talkf label{display:block;font-weight:700}
+.talkf i{font-style:normal;font-size:12.5px;color:var(--red);margin-left:4px}
+.talkf input[type=text],.talkf input[type=tel],.talkf input[type=email],.talkf select,.talkf textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-weight:400;font-size:17px;padding:11px 12px;border:1.5px solid var(--hunter);border-radius:2px;background:#fff;color:var(--hunter)}
+.talkf textarea:focus-visible{outline:3px solid var(--flame);outline-offset:2px}
+.talkf ::placeholder{color:#6d7566;opacity:1}
+.talkf .hp{position:absolute;left:-9999px;height:1px;overflow:hidden}
+.talkf .agree label{display:flex;gap:10px;align-items:flex-start;background:var(--warm);padding:14px 16px}
+.talkf .agree input{width:22px;height:22px;flex:none;margin:3px 0 0}
+.talkf .agree small{display:block;font-weight:400;font-size:14.5px;line-height:1.6;margin-top:4px}
+.talkf .say:empty{display:none}.talkf .say.bad{color:var(--red);font-weight:700}
+.talkf .btn{font-size:17px;padding:10px 30px;cursor:pointer}.talkf .src{margin-top:14px}
+.talkok{border-top:3px solid var(--hunter);background:var(--warm);padding:22px 20px;margin-top:22px}.talkok b{font-size:21px}.talkok p{margin:6px 0 0}
+@media (max-width:760px){.talkf .two{grid-template-columns:1fr}.talkf .btn{width:100%}}
