@@ -5,7 +5,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdfjs/pdf.worker.min.mjs', impo
 const $ = id => document.getElementById(id), A = window.FWLAuth, CFG = window.FWL_CONFIG || {};
 const DEPT = { child: '유년부', elementary: '초등부', middle: '중등부', high: '고등부' };
 const key = new URLSearchParams(location.search).get('f') || '';
-const m = /^y([123])\/(child|elementary|middle|high)\/q([1-4])\/l(0[1-9]|1[01])\/teacher-(a5|aids|old)\.pdf$/.exec(key);
+const m = /^(?:old\/)?y([123])\/(child|elementary|middle|high)\/q([1-4])\/l(0[1-9]|1[01])\/teacher-(a5|aids|old)\.pdf$/.exec(key);
 const say = t => { $('v-msg').textContent = t; $('v-msg').hidden = !t; };
 let doc = null, zoom = 1, seen = null;
 
