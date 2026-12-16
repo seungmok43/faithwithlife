@@ -417,3 +417,10 @@ h2 small{font-size:.64em;font-weight:700;color:var(--red)}
 .adminbtn.has{background:var(--hunter);color:#fff}
 .util a.adminbtn{display:inline-block}
 .arow.wait1{border-left:6px solid var(--hunter);padding-left:14px}
+
+/* ---- /buy/ : 3년차 네 권 */
+.buy4{list-style:none;margin:22px 0 8px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.buy4 a{display:flex;flex-direction:column;align-items:center;text-align:center;text-decoration:none;color:inherit;height:100%}
+.buy4 img{width:100%;height:auto;aspect-ratio:3/4;object-fit:contain}
+.buy4 b{font-size:20px;margin-top:8px}.buy4 span{display:block;line-height:1.45}.buy4 .btn{margin:auto 0 0;margin-top:10px}
+@media (max-width:760px){.buy4{grid-template-columns:repeat(2,1fr);gap:26px 14px}}
