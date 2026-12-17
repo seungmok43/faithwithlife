@@ -507,3 +507,6 @@ h2 small{font-size:.64em;font-weight:700;color:var(--red)}
 .cvs{display:grid;grid-template-columns:1fr 1fr;gap:0 44px}.cvs .cv{padding:22px 0 26px}.people .cv .nm{font-size:27px;letter-spacing:-.03em}.cv .rl{margin:0 0 14px;font-weight:700;color:var(--red);font-size:16px}
 .cv .nw{white-space:nowrap}.cv dl{margin:0}.cv dt{display:inline-block;background:var(--oliveL);font-weight:800;font-size:15px;padding:2px 12px;margin:12px 0 6px}.cv dd{margin:0}.people .cv dd ul{list-style:none;margin:0;padding:0}.people .cv dd li{border:0;padding:4px 0;font-size:17px;line-height:1.6}
 @media(max-width:760px){.cvs{grid-template-columns:1fr}}
+/* awards */
+.aw{display:grid;grid-template-columns:150px 1fr;gap:0 24px;border-top:1.5px solid var(--hunter);padding:22px 0 30px}.aw .y{margin:0;font-size:46px;font-weight:800;letter-spacing:-.04em;line-height:1.15;color:var(--red)}.aw h3{font-size:24px;margin:6px 0 10px}.aw p{font-size:17.5px;line-height:1.8}
+@media(max-width:760px){.aw{grid-template-columns:1fr}.aw h3{font-size:21px}}
