@@ -527,3 +527,6 @@ h2 small{font-size:.64em;font-weight:700;color:var(--red)}
 @media (max-width:1000px){.b12{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:560px){.b12{grid-template-columns:1fr;gap:16px}.b12 ul a,.b12 .so{min-height:72px}}
 .b12 .pic img{aspect-ratio:240/194;object-fit:contain}
+
+.sub mark{background:#F6E3B0;color:var(--hunter);font-weight:800;padding:2px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.sub mark{white-space:nowrap}
