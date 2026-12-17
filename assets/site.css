@@ -510,3 +510,20 @@ h2 small{font-size:.64em;font-weight:700;color:var(--red)}
 /* awards */
 .aw{display:grid;grid-template-columns:150px 1fr;gap:0 24px;border-top:1.5px solid var(--hunter);padding:22px 0 30px}.aw .y{margin:0;font-size:46px;font-weight:800;letter-spacing:-.04em;line-height:1.15;color:var(--red)}.aw h3{font-size:24px;margin:6px 0 10px}.aw p{font-size:17.5px;line-height:1.8}
 @media(max-width:760px){.aw{grid-template-columns:1fr}.aw h3{font-size:21px}}
+
+/* buy page: years 1-2 (two volumes per department) */
+.yh{margin-top:26px}.yh+.buy4{margin-top:0}
+.buy12{margin-top:48px;border-top:1px solid var(--hunter);padding-top:22px}
+.b12{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.b12>li{margin:0;border:1px solid var(--olive);display:flex;flex-direction:column}
+.b12 .pic{display:block;background:#fff;padding:14px 12px 8px;text-align:center}.b12 .pic img{width:100%;max-width:248px;display:block;margin:0 auto}
+.b12 ul{list-style:none;margin:0;padding:0;display:grid;grid-template-rows:1fr 1fr;flex:1}
+.b12 ul li{margin:0;border-top:1px solid var(--oliveL)}
+.b12 ul a,.b12 .so{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;align-content:center;padding:12px 14px;text-decoration:none;color:inherit;min-height:88px}
+.b12 .q{font-size:14px;font-weight:700;color:var(--red)}.b12 .t{grid-column:1;font-size:16px;font-weight:700;line-height:1.4}
+.b12 .btn{grid-column:2;grid-row:1/span 2;margin:0;padding:7px 12px;font-size:15px;white-space:nowrap}
+.b12 a:hover .btn{background:var(--flame);border-color:var(--flame);color:var(--hunter)}
+.b12 .so .btn{background:var(--oliveL);border-color:var(--oliveL);color:var(--mute)}.b12 .so .q{color:var(--mute)}
+@media (max-width:1000px){.b12{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.b12{grid-template-columns:1fr;gap:16px}.b12 ul a,.b12 .so{min-height:72px}}
+.b12 .pic img{aspect-ratio:240/194;object-fit:contain}
