@@ -530,3 +530,4 @@ h2 small{font-size:.64em;font-weight:700;color:var(--red)}
 
 .sub mark{background:#F6E3B0;color:var(--hunter);font-weight:800;padding:2px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .sub mark{white-space:nowrap}
+.sub mark b{font-weight:900}
