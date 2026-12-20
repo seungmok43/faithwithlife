@@ -23,7 +23,7 @@
   }
   function fileName(f) {
     var m = /^(?:old\/)?y(\d)\/(\w+)\/q(\d)\/l(\d\d)\/teacher-(\w+)\.pdf$/.exec(f);
-    return m ? DEPT[m[2]] + ' ' + m[1] + '년차 ' + m[3] + '분기 ' + (+m[4]) + '과' + (m[5] === 'aids' ? ' 활동 자료' : '') : f;
+    return m ? DEPT[m[2]] + ' ' + m[1] + '년차 ' + m[3] + '분기 ' + (+m[4]) + '과' + (m[5] === 'aids' ? ' 활동 자료' : m[5] === 'sermon' ? ' 설교문' : '') : f;
   }
 
   var TABS = [

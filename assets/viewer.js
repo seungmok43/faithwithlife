@@ -5,18 +5,18 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdfjs/pdf.worker.min.mjs', impo
 const $ = id => document.getElementById(id), A = window.FWLAuth, CFG = window.FWL_CONFIG || {};
 const DEPT = { child: '유년부', elementary: '초등부', middle: '중등부', high: '고등부' };
 const key = new URLSearchParams(location.search).get('f') || '';
-const m = /^(?:old\/)?y([123])\/(child|elementary|middle|high)\/q([1-4])\/l(0[1-9]|1[01])\/teacher-(a5|aids|old)\.pdf$/.exec(key);
+const m = /^(?:old\/)?y([123])\/(child|elementary|middle|high)\/q([1-4])\/l(0[1-9]|1[01])\/teacher-(a5|aids|old|sermon)\.pdf$/.exec(key);
 const say = t => { $('v-msg').textContent = t; $('v-msg').hidden = !t; };
 let doc = null, zoom = 1, seen = null;
 
 if (!m) { say('자료를 찾지 못했습니다. 교사 자료에서 다시 골라 주세요.'); $('v-dl').hidden = true; }
 else {
-  const [, y, dept, q, l, kind] = m, aids = kind === 'aids', old = kind === 'old';
+  const [, y, dept, q, l, kind] = m, aids = kind === 'aids', sermon = kind === 'sermon', old = kind === 'old';
   const g = +l + (q === '2' ? 11 : 0), name = `${DEPT[dept]} ${y}년차 ${q}분기 ${+l}과`;
-  $('v-t').textContent = name + (aids ? ' 활동 자료' : ' 교사용'); document.title = $('v-t').textContent + ' · 삶이 있는 신앙';
+  $('v-t').textContent = name + (aids ? ' 활동 자료' : sermon ? ' 설교문' : ' 교사용'); document.title = $('v-t').textContent + ' · 삶이 있는 신앙';
   $('v-back').href = `../teachers/#${dept}-${y}-${q}`;
   $('v-dl').setAttribute('data-pdf', kind === 'a5' ? key.replace('a5', 'a4') : key);
-  $('v-dl').setAttribute('data-name', old ? `${DEPT[dept]}_${y}년차_${q}분기_${+l}과_교사용.pdf` : `${DEPT[dept]}_3년차_${g}과_` + (aids ? '수업자료.pdf' : '교사용_A4.pdf'));
+  $('v-dl').setAttribute('data-name', old ? `${DEPT[dept]}_${y}년차_${q}분기_${+l}과_교사용.pdf` : `${DEPT[dept]}_3년차_${g}과_` + (aids ? '수업자료.pdf' : sermon ? '설교문.pdf' : '교사용_A4.pdf'));
   A.ready.then(open);
   let was = !!A.user(); A.onChange(() => { if (!doc && !!A.user() !== was) { was = !!A.user(); open(); } });
 }
