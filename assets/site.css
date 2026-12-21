@@ -531,3 +531,8 @@ h2 small{font-size:.64em;font-weight:700;color:var(--red)}
 .sub mark{background:#F6E3B0;color:var(--hunter);font-weight:800;padding:2px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .sub mark{white-space:nowrap}
 .sub mark b{font-weight:900}
+/* ---- publisher page */
+.pubinfo,.pubnews{list-style:none;padding:0;margin:0 0 8px}.pubinfo li,.pubnews li{padding:10px 0;border-bottom:1px solid var(--oliveL)}
+.pubinfo b{display:inline-block;min-width:84px}.pubnews time{font-weight:700;color:var(--mute);margin-right:6px}
+#pubq label{display:block;font-weight:700;margin:0 0 14px}#pubq input,#pubq textarea{display:block;width:100%;max-width:520px;box-sizing:border-box;font:inherit;font-size:17px;padding:10px;margin-top:4px;border:1.5px solid var(--hunter);border-radius:2px;background:#fff;color:var(--hunter)}
+#pubq textarea{min-height:130px;max-width:100%}
