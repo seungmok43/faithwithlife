@@ -538,3 +538,5 @@ h2 small{font-size:.64em;font-weight:700;color:var(--red)}
 #pubq textarea{min-height:130px;max-width:100%}
 .pubedit{margin-top:34px;padding:22px;background:var(--warm);border:1.5px solid var(--olive)}.ptools{display:inline-flex;gap:6px;margin-left:10px;vertical-align:middle}.ptools .btn{padding:2px 10px;font-size:13px}
 #pubform label{display:block;font-weight:700;margin:0 0 14px}#pubform select,#pubform input,#pubform textarea{display:block;width:100%;max-width:520px;box-sizing:border-box;font:inherit;font-size:17px;padding:10px;margin-top:4px;border:1.5px solid var(--hunter);border-radius:2px;background:#fff;color:var(--hunter)}#pubform textarea{min-height:110px;max-width:100%}#pubform .btn{margin-right:8px}
+.pubjump{margin:4px 0 0}.pubjump a{display:inline-block;border:1.5px solid var(--hunter);border-radius:99px;padding:4px 14px;font-weight:700;font-size:15px;text-decoration:none;background:#fff}
+.pubbox{margin-top:48px}.pubnews li{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline}.pubnews li .ptools{grid-column:2}
