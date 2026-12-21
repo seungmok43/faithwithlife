@@ -30,8 +30,10 @@
     ['members', '회원 승인', function (pane) {
       var list = h('div');
       function load() {
-        Promise.all([A.api('POST', '/rest/v1/rpc/admin_members', {}), A.api('POST', '/rest/v1/rpc/admin_seen', {}).catch(function () { return []; })]).then(function (two) {
-          var rows = two[0], seen = {}; (two[1] || []).forEach(function (x) { seen[x.id] = x.last_seen_at; });
+        Promise.all([A.api('POST', '/rest/v1/rpc/admin_members', {}), A.api('POST', '/rest/v1/rpc/admin_seen', {}).catch(function () { return []; }),
+                     A.api('GET', '/rest/v1/profiles?select=id,can_publish&can_publish=is.true').catch(function () { return null; })]).then(function (two) {
+          var rows = two[0], seen = {}, pub = {}; (two[1] || []).forEach(function (x) { seen[x.id] = x.last_seen_at; });
+          (two[2] || []).forEach(function (x) { pub[x.id] = true; });
           list.textContent = '';
           list.appendChild(h('p', { class: 'meta', text: '회원 ' + rows.length + '명 · 승인 대기 ' + rows.filter(function (r) { return r.status === 'pending'; }).length + '명' }));
           var rank = { pending: 0, approved: 1, suspended: 2 };
@@ -42,7 +44,9 @@
             var acts = h('span');
             if (m.status !== 'approved') acts.appendChild(h('button', { class: 'btn', type: 'button', text: '승인', onclick: function () { set(m.id, 'approved'); } }));
             if (m.status !== 'suspended' && m.role !== 'admin') acts.appendChild(h('button', { class: 'btn ghost', type: 'button', text: '정지', onclick: function () { if (confirm(m.display_name + ' 님 이용을 멈출까요?')) set(m.id, 'suspended'); } }));
-            list.appendChild(h('div', { class: 'arow' + (m.status === 'pending' ? ' wait1' : '') }, h('p', null, h('b', { text: m.display_name }), ' · ' + m.church + ' · ' + m.dept + (m.role === 'admin' ? ' · 관리자' : '')),
+            if (two[2] && m.role !== 'admin' && (m.status === 'approved' || pub[m.id])) acts.appendChild(h('button', { class: 'btn ghost', type: 'button', text: pub[m.id] ? '출판사 권한 거두기' : '출판사 권한 주기', onclick: function () {
+              if (confirm(pub[m.id] ? m.display_name + ' 님의 출판사 글쓰기 권한을 거둘까요?' : m.display_name + ' 님이 「출판사」 쪽에 소식과 판매처를 바로 올릴 수 있게 할까요?')) A.api('POST', '/rest/v1/rpc/admin_set_publisher', { p_id: m.id, p_on: !pub[m.id] }).then(function (r) { if (!r || !r.ok) throw { message: (r && r.error) || 'not_allowed' }; }).then(load, fail); } }));
+            list.appendChild(h('div', { class: 'arow' + (m.status === 'pending' ? ' wait1' : '') }, h('p', null, h('b', { text: m.display_name }), ' · ' + m.church + ' · ' + m.dept + (m.role === 'admin' ? ' · 관리자' : '') + (pub[m.id] ? ' · 출판사' : '')),
               h('p', { class: 'seen', text: '마지막으로 들어온 날 · ' + (fmt(seen[m.id] || m.last_sign_in_at || '') || '아직 없음') }),
               h('p', { class: 'meta', text: m.email + ' · 가입 ' + fmt(m.created_at) + ' · 글 ' + m.comment_count + ' · ' + st }), acts));
           });
