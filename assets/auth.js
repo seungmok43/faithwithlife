@@ -233,7 +233,7 @@
                   body.textContent = ''; say('');
                   var wait = !state.profile || state.profile.status !== 'approved';
                   body.appendChild(h('div', null, h('p', { class: 'why' }, '가입 신청이 되었습니다.'),
-                    h('p', null, wait ? '관리자가 승인하면 교사용 자료와 부모 공간을 쓰실 수 있습니다. 승인된 뒤 이 이메일과 비밀번호로 로그인해 주세요.' : '이제 교사용 자료와 부모 공간을 쓰실 수 있습니다.'),
+                    h('p', null, wait ? '관리자가 승인하면 교사용 자료와 「꿈꾸는 교리문답」을 쓰실 수 있습니다. 승인된 뒤 이 이메일과 비밀번호로 로그인해 주세요.' : '이제 교사용 자료와 「꿈꾸는 교리문답」을 쓰실 수 있습니다.'),
                     h('button', { class: 'go', type: 'button', text: '확인', onclick: function () { close(); } })));
                 });
               }

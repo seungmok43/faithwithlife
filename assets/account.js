@@ -17,7 +17,7 @@
     }
     var landing = A.landing();
     if (landing === 'signup') box.appendChild(h('p', { class: 'ok', text: '가입 확인이 끝났습니다. 환영합니다.' }));
-    if (p && p.status === 'pending') box.appendChild(h('p', { class: 'flag', text: '회원 승인을 기다리는 중입니다. 승인되면 교사용 자료와 부모 공간, 글쓰기를 쓸 수 있습니다.' }));
+    if (p && p.status === 'pending') box.appendChild(h('p', { class: 'flag', text: '회원 승인을 기다리는 중입니다. 승인되면 교사용 자료와 「꿈꾸는 교리문답」, 글쓰기를 쓸 수 있습니다.' }));
     if (p && p.status === 'suspended') box.appendChild(h('p', { class: 'flag', text: '이용이 멈춘 계정입니다. 문의 메일로 연락 주세요.' }));
 
     // new password first when the user came from the reset mail

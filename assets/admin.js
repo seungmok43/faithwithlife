@@ -53,7 +53,7 @@
         }, fail);
       }
       function set(id, s) { A.api('POST', '/rest/v1/rpc/admin_set_status', { p_id: id, p_status: s }).then(load, fail); }
-      pane.appendChild(h('p', null, '「승인」을 누르면 그 회원이 바로 교사용 PDF를 보고 내려받고, 부모 공간을 쓸 수 있습니다. 학부모 회원도 이곳에서 승인합니다.'));
+      pane.appendChild(h('p', null, '「승인」을 누르면 그 회원이 바로 교사용 PDF를 보고 내려받고, 「꿈꾸는 교리문답」을 쓸 수 있습니다. 학부모 회원도 이곳에서 승인합니다.'));
       pane.appendChild(list); load();
     }],
     ['talks', '강의 신청', function (pane) {
