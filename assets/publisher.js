@@ -27,7 +27,13 @@
     if (!news.firstChild) news.appendChild(h('li', { text: '아직 소식이 없습니다.' }));
     if (!stores.firstChild) stores.appendChild(h('li', { text: '「교재 구입」 쪽을 보아 주십시오.' }));
   }
-  function load() { return A.req('GET', Q).then(function (r) { rows = r || []; loaded = true; paint(); }); }
+  function load() {
+    var g = A.gen ? A.gen() : 0;
+    return A.req('GET', Q).then(function (r) {
+      if (g !== (A.gen ? A.gen() : 0)) throw { message: 'stale' };   // the person changed while loading: keep what the newer load shows
+      rows = r || []; loaded = true; paint();
+    });
+  }
 
   // ---- writing box (only for the publisher)
   var kind = h('select', { name: 'kind' }, h('option', { value: 'news', text: '보급 · 판매 소식' }), h('option', { value: 'store', text: '판매처' }));
@@ -43,9 +49,15 @@
     go, stop, say);
   function reset() { editing = null; form.reset(); go.textContent = '올리기'; stop.hidden = true; }
   function start(r) { editing = r; kind.value = r.kind; body.value = r.body; url.value = r.url; go.textContent = '고친 내용 올리기'; stop.hidden = false; form.scrollIntoView({ behavior: 'smooth' }); body.focus(); }
+  // auth generation: write continuations of an earlier signed-in person do nothing
+  function G() { return A.gen ? A.gen() : 0; }
+  function same(g) { return function (x) { if (g !== G()) throw { message: 'stale' }; return x; }; }
+  function stale(e, g) { return g !== G() || (e && e.message === 'stale'); }
   function drop(r) {
     if (!confirm('이 글을 지울까요? 되돌릴 수 없습니다.\n\n' + r.body)) return;
-    A.api('DELETE', '/rest/v1/publisher_posts?select=id&id=eq.' + r.id, undefined, ONE).then(one).then(load).then(function () { say.textContent = '지웠습니다.'; }, function (e) { say.textContent = A.msg(e); });
+    var g = G();
+    A.api('DELETE', '/rest/v1/publisher_posts?select=id&id=eq.' + r.id, undefined, ONE).then(one).then(same(g)).then(load).then(same(g))
+      .then(function () { say.textContent = '지웠습니다.'; }, function (e) { if (!stale(e, g)) say.textContent = A.msg(e); });
   }
   form.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -53,18 +65,27 @@
     if (!v.body) { body.focus(); return; }
     if (v.url && !safeUrl(v.url)) { say.textContent = '링크는 https:// 로 시작하는 주소만 올릴 수 있습니다.'; url.focus(); return; }
     go.disabled = true; say.textContent = '올리는 중입니다…';
+    var g = G();
     (editing ? A.api('PATCH', '/rest/v1/publisher_posts?select=id&id=eq.' + editing.id, v, ONE) : A.api('POST', '/rest/v1/publisher_posts?select=id', v, ONE))
-      .then(one).then(load).then(function () { reset(); say.textContent = '올렸습니다. 이 쪽에 바로 보입니다.'; }, function (er) { say.textContent = A.msg(er); })
-      .then(function () { go.disabled = false; });
+      .then(one).then(same(g)).then(load).then(same(g))
+      .then(function () { reset(); say.textContent = '올렸습니다. 이 쪽에 바로 보입니다.'; }, function (er) { if (!stale(er, g)) say.textContent = A.msg(er); })
+      .then(function () { if (g === G()) go.disabled = false; });
   });
 
+  var seenGen = G();
   function check() {
+    if (seenGen !== G()) {   // another person (or nobody) now: clear the draft, the editing target and the message
+      seenGen = G(); reset(); say.textContent = ''; go.disabled = false; canWrite = false; edit.hidden = true; paint();
+      load().catch(function () {});   // a load started for the earlier person was dropped: read the list again
+    }
     if (!A.user()) { canWrite = false; edit.hidden = true; paint(); return; }
+    var g = G();
     A.api('POST', '/rest/v1/rpc/is_publisher', {}).then(function (ok) {
+      if (g !== G()) return;
       canWrite = ok === true; edit.hidden = !canWrite;
       if (canWrite && !form.parentNode) edit.appendChild(form);
       paint();
-    }, function () { canWrite = false; edit.hidden = true; paint(); });
+    }, function (e) { if (e && e.message === 'stale') return; canWrite = false; edit.hidden = true; paint(); });
   }
   load().then(function () { return A.ready; }, function () { return A.ready; }).then(check);
   A.onChange(check);

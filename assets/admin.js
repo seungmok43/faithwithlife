@@ -1,4 +1,4 @@
-/* 삶이 있는 신앙 — /admin/ (관리자만). Tabs: 회원 승인 (first) · 강의 신청 · 방문·조회 · 글 관리 · 명단 내려받기 · 공지.
+/* 삶이 있는 신앙 — /admin/ (관리자만). Tabs: 회원 승인 (first) · 강의 신청 · 방문·조회 · 글 관리 · 꿈꾸답 출석 · 명단 내려받기 · 공지.
  * The page itself is public, but every call is checked on the server (RLS + is_admin()).
  * Hiding the menu is NOT the security; the database refuses non-admins. */
 (function () {
@@ -53,7 +53,7 @@
         }, fail);
       }
       function set(id, s) { A.api('POST', '/rest/v1/rpc/admin_set_status', { p_id: id, p_status: s }).then(load, fail); }
-      pane.appendChild(h('p', null, '「승인」을 누르면 그 회원이 바로 교사용 PDF를 보고 내려받을 수 있습니다.'));
+      pane.appendChild(h('p', null, '「승인」을 누르면 그 회원이 바로 교사용 PDF를 보고 내려받고, 부모 공간을 쓸 수 있습니다. 학부모 회원도 이곳에서 승인합니다.'));
       pane.appendChild(list); load();
     }],
     ['talks', '강의 신청', function (pane) {
@@ -126,6 +126,28 @@
       only.addEventListener('change', load);
       pane.appendChild(h('p', null, '숨긴 글은 지워지지 않습니다. 「다시 보이기」로 되돌릴 수 있습니다. 신고가 3건 모이면 자동으로 가려집니다.'));
       pane.appendChild(h('label', null, '보기 ', only)); pane.appendChild(list); load();
+    }],
+    ['kkd', '꿈꾸답 출석', function (pane) {
+      var list = h('div');
+      function load() {
+        A.api('POST', '/rest/v1/rpc/admin_parent_progress', { p_program: 'kkumkkudap' }).then(function (rows) {
+          list.textContent = '';
+          var fin = rows.filter(function (r) { return r.finished; }).length;
+          list.appendChild(h('p', { class: 'meta', text: rows.length ? '출석한 회원 · 학부모 회원 ' + rows.length + '명 · 20일 완주 ' + fin + '명' : '아직 출석한 회원이 없습니다.' }));
+          rows.forEach(function (r) {
+            list.appendChild(h('div', { class: 'arow' },
+              h('p', null, h('b', { text: r.display_name }), ' · ' + r.church + ' · ' + r.dept + (r.status !== 'approved' ? ' · ' + ({ pending: '승인 대기', suspended: '정지' }[r.status] || r.status) : '')),
+              h('p', { class: 'meta', text: '출석 ' + r.checked + ' / 20 · 마지막 체크 ' + (r.last_date ? r.last_date.replace(/-/g, '.') : '없음') + ' · 완주 ' + (r.finished ? '예' : '아니오') }),
+              r.checked ? h('button', { class: 'btn ghost', type: 'button', text: '출석 처음부터', onclick: function () {
+                if (!confirm(r.display_name + ' 님의 꿈꾸답 출석 ' + r.checked + '일을 모두 지우고 처음부터 시작하게 할까요? 되돌릴 수 없습니다.')) return;
+                A.api('POST', '/rest/v1/rpc/admin_reset_parent_progress', { p_id: r.id, p_program: 'kkumkkudap' })
+                  .then(function (x) { if (!x || !x.ok) throw { message: (x && x.error) || 'not_allowed' }; }).then(load, fail);
+              } }) : null));
+          });
+        }, fail);
+      }
+      pane.appendChild(h('p', null, '꿈꾸는 교리문답 20일 「오늘 읽었어요 ✓」 기록입니다. 회원은 하루에 한 날씩 차례로 체크하고, 스스로 되돌릴 수 없습니다.'));
+      pane.appendChild(list); load();
     }],
     ['csv', '명단 내려받기', function (pane) {
       pane.appendChild(h('p', null, '엑셀에서 바로 열리는 CSV 파일입니다(한글 깨짐 방지 처리). 회원 명단에는 개인정보가 있으니 보관에 주의해 주세요.'));

@@ -112,7 +112,7 @@
   function load() {
     if (!A.configured || !A.user()) { all = []; mounts.forEach(render); return; }
     A.api('GET', '/rest/v1/comments?select=id,q_id,user_id,author_name,author_church,body,created_at,updated_at,hidden&resource_path=eq.' + encodeURIComponent(RES) + '&order=created_at.asc&limit=1000')
-      .then(function (rows) { all = rows || []; mounts.forEach(render); }, function () { all = []; mounts.forEach(render); });
+      .then(function (rows) { all = rows || []; mounts.forEach(render); }, function (e) { if (e && e.message === 'stale') return; all = []; mounts.forEach(render); });
   }
 
   if (whole) { var b = h('div', { class: 'fwl-th' }); whole.appendChild(b); mounts.push({ qid: null, box: b, open: true }); }

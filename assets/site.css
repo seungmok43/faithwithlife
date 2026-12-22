@@ -540,3 +540,89 @@ h2 small{font-size:.64em;font-weight:700;color:var(--red)}
 #pubform label{display:block;font-weight:700;margin:0 0 14px}#pubform select,#pubform input,#pubform textarea{display:block;width:100%;max-width:520px;box-sizing:border-box;font:inherit;font-size:17px;padding:10px;margin-top:4px;border:1.5px solid var(--hunter);border-radius:2px;background:#fff;color:var(--hunter)}#pubform textarea{min-height:110px;max-width:100%}#pubform .btn{margin-right:8px}
 .pubjump{margin:4px 0 0}.pubjump a{display:inline-block;border:1.5px solid var(--hunter);border-radius:99px;padding:4px 14px;font-weight:700;font-size:15px;text-decoration:none;background:#fff}
 .pubbox{margin-top:48px}.pubnews li{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline}.pubnews li .ptools{grid-column:2}
+/* ---- 부모 공간 (/parents/) · 꿈꾸는 교리문답 */
+.pcards{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.pcard{display:block;height:100%;box-sizing:border-box;border:1.5px solid var(--hunter);background:var(--warm);padding:22px 24px 20px;text-decoration:none;position:relative}
+.pcard .tab{position:static;display:inline-block;margin:0 0 8px}.pcard h3{font-size:24px;margin:0 0 8px}.pcard p{margin:0 0 12px}
+.pcard:hover h3{text-decoration:underline;text-decoration-color:var(--flame);text-decoration-thickness:3px;text-underline-offset:5px}
+.kkd blockquote{background:var(--warm);color:var(--hunter);font-weight:400;font-size:18px;line-height:1.85;letter-spacing:-.01em;border-left:5px solid var(--olive);padding:16px 20px}
+.kkd blockquote p{margin:0 0 6px}.kkd blockquote blockquote{background:#fff;margin:8px 0}
+.kkd h2{font-size:24px;margin:40px 0 14px;padding-top:14px;border-top:1.5px solid var(--hunter)}
+.kkd h3{font-size:21px;margin:28px 0 8px}.kkd h4{font-size:19px;margin:24px 0 8px}.kkd h5{font-size:17px;margin:20px 0 6px}
+.kkd hr{border:0;border-top:1px dashed var(--olive);margin:28px 0}
+.kkd sup a{text-decoration:none;font-weight:700;color:var(--red);padding:0 2px}
+.kd-notes{margin-top:44px;font-size:15px}.kd-notes p{font-size:15px;line-height:1.7;margin:0 0 10px}.kd-notes p a{font-weight:800;color:var(--red);margin-right:4px}
+.kd-full{margin-top:34px}
+.kd-lock{border:1.5px dashed var(--olive);background:var(--warm);padding:20px 22px}.kd-lock p{margin:0 0 8px}.kd-lock .btn{margin-top:4px}
+.kdays a{grid-template-columns:96px 1fr}.kdays .n small{font-weight:600;color:var(--mute)}
+#days h3{margin:26px 0 4px;font-size:17px;color:var(--red)}
+.kdnav{display:flex;justify-content:space-between;gap:10px;margin:44px 0 0;padding-top:16px;border-top:1.5px solid var(--hunter);font-weight:700}
+.pth{margin-top:14px}.pth .em{color:var(--mute)}.pth .err{color:var(--red);font-weight:700}
+.pt-item{border-top:1px solid var(--olive);padding:12px 0}
+.pt .mt{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:0}.pt .mt b{color:var(--hunter);font-size:15px}
+.pt .bd{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.pt.answer{margin:10px 0 0 18px;padding:10px 14px;background:var(--warm);border-left:4px solid var(--flame)}
+.pt .ans{font-weight:800;color:var(--red)}
+.pt .tag{font-size:12.5px;font-weight:700;border:1px solid var(--olive);padding:0 6px;border-radius:2px}
+.pt .ptag{margin:2px 0 0;font-size:14px}.pt .ptag a{font-weight:700}
+.pth .lk{font:inherit;font-size:14px;background:none;border:none;color:var(--hunter);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:2px 4px}
+.pform{margin:6px 0 18px}.pform.answerf{margin:10px 0 6px 18px}
+.pform textarea{display:block;width:100%;box-sizing:border-box;min-height:96px;font:inherit;font-size:17px;padding:10px 12px;border:1.5px solid var(--hunter);border-radius:2px;background:#fff;color:var(--hunter);resize:vertical}
+.pform select{display:block;width:100%;max-width:520px;margin-top:8px;font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--hunter);border-radius:2px;background:#fff;color:var(--hunter)}
+.pform .ck{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:15.5px}.pform .ck input{width:20px;height:20px;flex:none;margin-top:3px}
+.pform .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.pform .btn{cursor:pointer}.pform .cnt{font-size:13px;color:var(--mute)}
+@media (max-width:760px){.pcards{grid-template-columns:1fr}.kkd blockquote{font-size:17px;padding:14px 16px}.kdays a{grid-template-columns:84px 1fr}.pt.answer,.pform.answerf{margin-left:8px}}
+/* ---- 부모 공간 테마 (body.parents only) — owner's choice 12-22: 05 「저녁 식탁의 불빛」. Change the --p-* values to swap the mood.
+   Night navy page, cream text, gold accent; long reading text sits on cream cards. Fonts self-hosted (OFL), loaded only here. */
+@font-face{font-family:"Pretendard";src:url("parents/PretendardVariable.subset.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Gowun Batang";src:url("parents/GowunBatang-Bold.subset.woff2") format("woff2");font-weight:700;font-display:swap}
+body.parents{--p-bg:#14233A;--p-text:#F3E9CF;--p-gold:#E4B95F;--p-soft:#25395A;--p-line:#4C5F80;--p-mute:#CFC6AE;--p-ink:#14233A;
+ --p-card:#F3E9CF;--p-card2:#E8DCBC;--p-cardline:#C8B68C;--p-cardgold:#7A5200;--p-cardmute:#4A5466;
+ --paper:var(--p-bg);--hunter:var(--p-text);--warm:var(--p-soft);--olive:var(--p-line);--oliveL:var(--p-soft);--flame:var(--p-gold);--red:var(--p-gold);--mute:var(--p-mute);
+ --sans:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-family:var(--sans);
+ background:radial-gradient(ellipse 1100px 460px at 50% 0,rgba(228,185,95,.13),rgba(228,185,95,0) 70%) no-repeat,var(--p-bg);color:var(--p-text)}
+body.parents h1,body.parents h2,body.parents h3,body.parents .kkd h4,body.parents .kkd h5{font-family:"Gowun Batang",serif;font-weight:700;letter-spacing:-.02em}
+body.parents .top{background:transparent}
+body.parents a{text-decoration-color:var(--p-gold)}
+body.parents .loginbtn,body.parents .adminbtn{background:transparent;color:var(--p-text)}
+body.parents .adminbtn.has{background:var(--p-gold);border-color:var(--p-gold);color:var(--p-ink)}
+body.parents .btn{background:var(--p-gold);border-color:var(--p-gold);color:var(--p-ink)}
+body.parents .btn.ghost{background:transparent;border-color:var(--p-text);color:var(--p-text)}
+body.parents .tab{color:var(--p-ink)}
+body.parents .src,body.parents .wait{color:var(--p-mute)}
+body.parents mark{color:var(--p-ink)}
+body.parents .kkd blockquote blockquote{background:var(--p-bg)}
+body.parents .foot{background:#0D1829;color:var(--p-text)}
+/* cream reading cards: members-only full text, board, day comments, forms */
+body.parents .kd-full,body.parents .pth{--hunter:var(--p-ink);--warm:var(--p-card2);--olive:var(--p-cardline);--oliveL:var(--p-card2);--flame:var(--p-cardgold);--red:var(--p-cardgold);--mute:var(--p-cardmute);
+ background:var(--p-card);color:var(--p-ink);padding:26px 28px;border-radius:4px}
+body.parents .kd-full a,body.parents .pth a{color:var(--p-ink);text-decoration-color:var(--p-cardgold)}
+body.parents .kd-full .btn,body.parents .pth .btn{background:var(--p-ink);border-color:var(--p-ink);color:var(--p-card)}
+body.parents .kd-full .btn.ghost,body.parents .pth .btn.ghost{background:transparent;border-color:var(--p-ink);color:var(--p-ink)}
+body.parents .kd-full .wait,body.parents .pth .wait{color:var(--p-cardmute)}
+body.parents .kd-full .kd-lock,body.parents .pth .kd-lock{background:transparent;border:0;padding:0}
+body.parents .kd-full blockquote{background:var(--p-card2);color:var(--p-ink);border-left-color:var(--p-cardgold)}
+body.parents .kd-full blockquote blockquote{background:var(--p-card)}
+body.parents .kd-full h2{border-top-color:var(--p-cardline)}
+body.parents .kd-full sup a,body.parents .kd-notes p a{color:var(--p-cardgold)}
+body.parents .pth .pt .mt b{color:var(--p-ink)}
+body.parents .pth .pt.answer{background:var(--p-card2);border-left-color:var(--p-cardgold)}
+body.parents .pth select,body.parents .pth textarea{background:#FFFDF7;color:var(--p-ink);border-color:var(--p-ink)}
+body.parents .pth .lk{color:var(--p-ink)}
+/* one painting at the top of /parents/ only */
+.pbanner{margin:18px 0 0;width:min(1180px,calc(100vw - 48px));position:relative;left:50%;transform:translateX(-50%)}
+.pbanner img{display:block;width:100%;height:300px;object-fit:cover;object-position:50% 16%;border-radius:3px}
+.pbanner figcaption{font-size:12.5px;line-height:1.5;color:var(--p-mute);margin-top:8px}
+@media (max-width:760px){.pbanner{width:100vw}.pbanner img{height:190px;border-radius:0;object-position:50% 12%}.pbanner figcaption{padding:0 20px}
+ body.parents .kd-full,body.parents .pth{padding:20px 18px;margin-left:-6px;margin-right:-6px}}
+/* ---- 꿈꾸답 출석 체크 (colours come from the variables, so the parents theme applies) */
+.kd-check{margin:26px 0 0;padding:16px 18px;border:1.5px solid var(--hunter);background:var(--warm)}
+.kd-check .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.kd-check .btn{font-size:16px;padding:10px 22px;margin:0}
+.kd-check .btn[disabled]{opacity:.55;cursor:default}.kd-check .kwhy{font-size:15px;color:var(--mute)}.kd-check .err{margin:8px 0 0;font-weight:700;color:var(--red)}
+.kstrip{list-style:none;padding:0;margin:8px 0;display:grid;grid-template-columns:repeat(10,1fr);gap:6px;max-width:620px}
+.kstrip a{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border:1.5px solid var(--olive);font-weight:800;font-size:15px;text-decoration:none;color:var(--mute)}
+.kstrip li.on a{background:var(--flame);border-color:var(--flame);color:var(--p-ink,#1C2B18)}
+.kcount{display:flex;align-items:center;gap:12px;margin:0 0 4px}.kcount b{font-size:26px;letter-spacing:-.03em}
+.kcount .badge{background:var(--flame);color:var(--p-ink,#1C2B18);font-weight:800;font-size:15px;padding:3px 12px;border-radius:99px}
+@media (max-width:760px){.kstrip{gap:5px}.kstrip a{font-size:13.5px}}
+body.parents .kd-full>h2:first-child{margin-top:0;border-top:0;padding-top:0}

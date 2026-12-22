@@ -40,6 +40,7 @@
     'not_member': '회원 승인 뒤에 쓸 수 있습니다. 승인을 기다려 주세요.',
     'not_allowed': '이 글은 고칠 수 없습니다.',
     'email rate limit exceeded': '메일을 너무 자주 보냈습니다. 한 시간쯤 뒤에 다시 해 주세요.',
+    'stale': '로그인 상태가 바뀌었습니다. 다시 해 주세요.',
     'network': '연결이 원활하지 않습니다. 잠시 뒤에 다시 해 주세요.'
   };
   function msg(e) {
@@ -66,7 +67,14 @@
       }, function () { throw { message: 'network' }; });
   }
 
+  // auth generation: goes up whenever the signed-in person changes (login, logout, another account).
+  // Every authed response from an older generation is dropped, so nothing of the last person is shown or saved.
+  var gen = 0, refreshing = null;
+  function uidOf(x) { return (x && x.user && x.user.id) || ''; }
   function save(s) {
+    var before = state.session ? (uidOf(state.session) || '?') : '';
+    var after = s && s.access_token ? (uidOf(s) || '?') : '';
+    if (before !== after) { gen++; state.profile = null; refreshing = null; }
     if (s && s.access_token) {
       s.expires_at = s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600);
       localStorage.setItem(KEY, JSON.stringify({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at, user: s.user }));
@@ -79,17 +87,33 @@
   function token() {
     var s = state.session; if (!s) return Promise.resolve(null);
     if (s.expires_at - 60 > Date.now() / 1000) return Promise.resolve(s.access_token);
-    return req('POST', '/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token })
-      .then(function (n) { save(n); return n.access_token; }, function () { save(null); emit(); return null; });
+    if (refreshing) return refreshing;   // one refresh at a time; every caller waits for the same one
+    var g = gen, rt = s.refresh_token;
+    var mine = refreshing = req('POST', '/auth/v1/token?grant_type=refresh_token', { refresh_token: rt })
+      .then(function (n) { if (refreshing === mine) refreshing = null; if (g !== gen) return null; save(n); return n.access_token; },
+            function () {
+              if (refreshing === mine) refreshing = null;
+              // log out only if this failed refresh still belongs to the current session (not replaced in the meantime)
+              if (g !== gen || !state.session || state.session.refresh_token !== rt) return state.session && g === gen ? state.session.access_token : null;
+              save(null); emit(); return null;
+            });
+    return mine;
   }
-  // authed REST call
+  // authed REST call; a response that arrives after the person changed is thrown away ('stale')
   function api(method, path, body, extra) {
-    return token().then(function (t) { if (!t) throw { message: 'login_required' }; return req(method, path, body, t, extra); });
+    var g = gen;
+    return token().then(function (t) {
+      if (g !== gen) throw { message: 'stale' };
+      if (!t) throw { message: 'login_required' };
+      return req(method, path, body, t, extra).then(function (r) { if (g !== gen) throw { message: 'stale' }; return r; },
+        function (e) { if (g !== gen) throw { message: 'stale' }; throw e; });
+    });
   }
   function loadProfile() {
     if (!state.session) return Promise.resolve(null);
+    var g = gen;
     return api('GET', '/rest/v1/profiles?select=id,display_name,church,dept,role,status&id=eq.' + state.session.user.id)
-      .then(function (rows) { state.profile = rows && rows[0] || null; return state.profile; }, function () { return null; });
+      .then(function (rows) { if (g !== gen) return state.profile; state.profile = rows && rows[0] || null; return state.profile; }, function () { return g === gen ? null : state.profile; });
   }
   function emit() { listeners.forEach(function (f) { try { f(state); } catch (e) {} }); paintHeader(); }
 
@@ -145,15 +169,19 @@
   function injectCss() { if (document.getElementById('fwl-auth-css')) return; var s = h('style', { id: 'fwl-auth-css' }); s.textContent = css; document.head.appendChild(s); }
 
 
+  // auth attempt id: a login/signup answer is used only while its attempt is still the current one
+  // (a new attempt, switching tabs, closing the modal and logging out all end the old attempt)
+  var attempt = 0;
   function openModal(why, tab) {
     if (!ON) { alert('회원 기능은 아직 준비 중입니다.'); return; }
-    injectCss();
+    injectCss(); attempt++;
     var old = document.querySelector('.fwl-ov'); if (old) old.remove();
     var out = h('p', { class: 'out', role: 'status', 'aria-live': 'polite' });
     function say(t, err) { out.textContent = t; out.className = 'out' + (err ? ' err' : ''); }
     var body = h('div');
     var tabs = {};
     function show(name) {
+      attempt++;
       for (var k in tabs) tabs[k].setAttribute('aria-selected', k === name ? 'true' : 'false');
       body.textContent = ''; say('');
       body.appendChild(forms[name]());
@@ -165,12 +193,15 @@
         var pw = h('input', { type: 'password', id: 'fwl-pw', autocomplete: 'current-password', required: true });
         return h('form', { onsubmit: function (e) {
           e.preventDefault(); say('확인하는 중…');
+          var a = ++attempt, cur = function () { return a === attempt; };
           req('POST', '/auth/v1/token?grant_type=password', { email: em.value.trim(), password: pw.value })
-            .then(function (s) { save(s); return loadProfile(); })
-            .then(function () {
-              close(); emit();
+            // save and announce in one step (never saved-but-silent); the profile follows and is announced again
+            .then(function (s) { if (!cur()) return false; save(s); emit(); var g = gen; return loadProfile().then(function () { if (g !== gen) return false; emit(); return true; }); })
+            .then(function (mine) {
+              if (!mine || !cur()) return;
+              close();
               if (state.profile && state.profile.role === 'admin' && !/\/(view|admin)\//.test(location.pathname)) location.href = ROOT + 'admin/';   // administrators land on the approval screen
-            }, function (er) { say(msg(er), true); });
+            }, function (er) { if (cur()) say(msg(er), true); });
         } }, h('label', { for: 'fwl-em', text: '이메일' }), em, h('label', { for: 'fwl-pw', text: '비밀번호' }), pw,
           h('button', { class: 'go', type: 'submit', text: '로그인' }),
           h('p', { class: 'small' }, '비밀번호가 생각나지 않으면 위의 「비밀번호 찾기」를 누르세요.'));
@@ -178,7 +209,7 @@
       signup: function () {
         var nm = h('input', { type: 'text', id: 'fwl-nm', autocomplete: 'name', maxlength: '30', required: true });
         var ch = h('input', { type: 'text', id: 'fwl-ch', maxlength: '60', required: true });
-        var dp = h('select', { id: 'fwl-dp' }); ['유년부', '초등부', '중등부', '고등부', '기타'].forEach(function (d) { dp.appendChild(h('option', { value: d, text: d })); });
+        var dp = h('select', { id: 'fwl-dp' }); ['유년부', '초등부', '중등부', '고등부', '학부모', '기타'].forEach(function (d) { dp.appendChild(h('option', { value: d, text: d })); });
         var em = h('input', { type: 'email', id: 'fwl-em2', autocomplete: 'email', required: true });
         var pw = h('input', { type: 'password', id: 'fwl-pw2', autocomplete: 'new-password', minlength: '8', required: true });
         var ok = h('input', { type: 'checkbox', id: 'fwl-ok', required: true });
@@ -187,16 +218,22 @@
           if (!ok.checked) { say(MSG.consent_required, true); return; }
           if (pw.value.length < 8) { say('비밀번호는 8자 이상으로 정해 주세요.', true); return; }
           say('가입하는 중…');
+          var a = ++attempt, cur = function () { return a === attempt; };
           req('POST', '/auth/v1/signup?redirect_to=' + encodeURIComponent(CFG.siteUrl + '/account/'),
             { email: em.value.trim(), password: pw.value, data: { display_name: nm.value.trim(), church: ch.value.trim(), dept: dp.value, consent: 'yes' } })
             .then(function (r) {
+              if (!cur()) return;
               if (r && r.access_token) {
-                save(r);
+                save(r); emit();   // saved and announced together
+                var g = gen;
                 return loadProfile().then(function () {
-                  emit(); body.textContent = ''; say('');
+                  if (g !== gen) return;   // another person by now: their own flow announces them
+                  emit();
+                  if (!cur()) return;
+                  body.textContent = ''; say('');
                   var wait = !state.profile || state.profile.status !== 'approved';
                   body.appendChild(h('div', null, h('p', { class: 'why' }, '가입 신청이 되었습니다.'),
-                    h('p', null, wait ? '관리자가 승인하면 교사용 자료를 보고 내려받으실 수 있습니다. 승인된 뒤 이 이메일과 비밀번호로 로그인해 주세요.' : '이제 교사용 자료를 보고 내려받으실 수 있습니다.'),
+                    h('p', null, wait ? '관리자가 승인하면 교사용 자료와 부모 공간을 쓰실 수 있습니다. 승인된 뒤 이 이메일과 비밀번호로 로그인해 주세요.' : '이제 교사용 자료와 부모 공간을 쓰실 수 있습니다.'),
                     h('button', { class: 'go', type: 'button', text: '확인', onclick: function () { close(); } })));
                 });
               }
@@ -204,14 +241,14 @@
               body.appendChild(h('div', null, h('p', { class: 'why' }, em.value.trim() + ' 으로 확인 메일을 보냈습니다.'),
                 h('p', null, '메일함에서 「삶이 있는 신앙 가입 확인」 메일을 열고 버튼을 누르시면 가입이 끝납니다. 몇 분이 지나도 없으면 스팸함을 보세요.')));
               say('');
-            }, function (er) { say(msg(er), true); });
+            }, function (er) { if (cur()) say(msg(er), true); });
         } },
           h('label', { for: 'fwl-nm', text: '이름' }), nm,
           h('label', { for: 'fwl-ch', text: '교회' }), ch,
-          h('label', { for: 'fwl-dp', text: '섬기는 부서' }), dp,
+          h('label', { for: 'fwl-dp', text: '섬기는 부서 · 구분' }), dp,
           h('label', { for: 'fwl-em2', text: '이메일' }), em,
           h('label', { for: 'fwl-pw2', text: '비밀번호 (8자 이상)' }), pw,
-          h('label', { class: 'ck', for: 'fwl-ok' }, ok, h('span', null, '(필수) 만 14세 이상이며, 이름·교회·부서·이메일을 회원 관리와 자료 제공에 쓰고 미국 회사 Supabase의 서버(서울)에 보관하는 데 동의합니다. ',
+          h('label', { class: 'ck', for: 'fwl-ok' }, ok, h('span', null, '(필수) 만 14세 이상이며, 이름·교회·부서(구분)·이메일을 회원 관리와 자료 제공에 쓰고 미국 회사 Supabase의 서버(서울)에 보관하는 데 동의합니다. ',
             h('a', { href: ROOT + 'privacy/', target: '_blank', text: '개인정보처리방침 보기' }))),
           h('button', { class: 'go', type: 'submit', text: '가입하기' }));
       },
@@ -238,7 +275,7 @@
       why ? h('p', { class: 'why', text: why }) : null,
       tabbar, body, out);
     var ov = h('div', { class: 'fwl-ov', onclick: function (e) { if (e.target === ov) close(); } }, md);
-    function close() { ov.remove(); document.removeEventListener('keydown', esc); }
+    function close() { attempt++; ov.remove(); document.removeEventListener('keydown', esc); }
     function esc(e) { if (e.key === 'Escape') close(); }
     document.addEventListener('keydown', esc);
     document.body.appendChild(ov);
@@ -247,7 +284,7 @@
 
   function logout() {
     var t = state.session && state.session.access_token;
-    save(null); emit();
+    attempt++; save(null); emit();
     if (t) req('POST', '/auth/v1/logout', {}, t).catch(function () {});
   }
 
@@ -257,7 +294,7 @@
     document.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a[data-pdf]'); if (!a || !ON) return;   // no backend yet: the link goes to the account page, which explains
       e.preventDefault();
-      if (!state.session) { openModal('교사용 PDF는 로그인한 회원만 보고 내려받을 수 있습니다. 로그인하거나 가입해 주세요.'); return; }
+      if (!state.session) { openModal(a.getAttribute('data-why') || '교사용 PDF는 로그인한 회원만 보고 내려받을 수 있습니다. 로그인하거나 가입해 주세요.'); return; }
       if (a.getAttribute('data-mode') === 'view') { location.href = ROOT + 'view/?f=' + encodeURIComponent(a.getAttribute('data-pdf')); return; }
       var old = a.getAttribute('data-label') || a.textContent; a.setAttribute('data-label', old);
       a.textContent = '받는 중…';
@@ -311,9 +348,12 @@
     var p = fromHash();
     if (p && p.access_token) {
       save({ access_token: p.access_token, refresh_token: p.refresh_token, expires_in: +p.expires_in || 3600, user: null });
-      return req('GET', '/auth/v1/user', undefined, p.access_token).then(function (u) {
-        state.session.user = u; save(state.session); state.landing = p.type || '';
-      }, function () { save(null); });
+      var g0 = gen, tok = p.access_token;
+      var same = function () { return g0 === gen && state.session && state.session.access_token === tok; };   // still the session this link made
+      return req('GET', '/auth/v1/user', undefined, tok).then(function (u) {
+        if (!same()) return;
+        save({ access_token: tok, refresh_token: state.session.refresh_token, expires_at: state.session.expires_at, user: u }); state.landing = p.type || '';
+      }, function () { if (same()) save(null); });
     }
     state.session = load();
   }).then(function () { return loadProfile(); }).then(function () { emit(); });
@@ -324,6 +364,7 @@
     user: function () { return state.session && state.session.user; },
     profile: function () { return state.profile; },
     landing: function () { return state.landing || ''; },
+    gen: function () { return gen; },
     reloadProfile: function () { return loadProfile().then(function () { emit(); }); },
     onChange: function (f) { listeners.push(f); }
   };
