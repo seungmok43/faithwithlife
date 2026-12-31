@@ -47,6 +47,7 @@
     consent_faces_required: '「얼굴이 나온 아이는 보호자 동의를 받았습니다」에 표시해 주세요.',
     rate_limited: '하루에 세 번까지 올릴 수 있습니다. 내일 다시 올려 주세요.',
     not_member: '승인된 교사 회원만 올릴 수 있습니다.',
+    media_missing: '이 글의 사진 파일 가운데 없는 것이 있어 실을 수 없습니다. 「싣지 않기」를 눌러 다시 올려 달라고 안내해 주세요.',
     bad_media: (VIDEO_ON ? '사진이나 영상 파일' : '사진 파일') + '을 확인하지 못했습니다. 다시 골라 올려 주세요.',
     'exceeded the maximum': VIDEO_ON ? '파일이 너무 큽니다. 영상은 30MB까지 올릴 수 있습니다.' : '파일이 너무 큽니다.',
     'Payload too large': VIDEO_ON ? '파일이 너무 큽니다. 영상은 30MB까지 올릴 수 있습니다.' : '파일이 너무 큽니다.',
@@ -336,7 +337,7 @@
     var wrap = h('div', { class: 'fwl-sh' }); pane.appendChild(wrap);
     var only = h('select', null, h('option', { value: 'pending', text: '확인 대기' }), h('option', { value: 'approved', text: '실은 글' }), h('option', { value: 'rejected', text: '싣지 않은 글' }));
     var use = h('p', { class: 'meta' }), list = h('div');
-    wrap.appendChild(h('p', null, '선생님들이 올린 「이 과 수업 나눔」입니다. 「싣기」를 누르면 그 과 페이지에서 로그인한 선생님들께 보입니다. 「싣지 않기」를 누르면 ' + MEDIA + ' 파일도 함께 지워집니다.'));
+    wrap.appendChild(h('p', null, '선생님들이 올린 「이 과 수업 나눔」입니다. 「싣기」를 누르면 그 과 페이지에서 로그인한 선생님들께 보입니다. 「싣지 않기」를 누르면 ' + MEDIA + ' 파일도 함께 지워집니다. 실은 글을 내리려면 「지우기」를 누릅니다.'));
     wrap.appendChild(h('p', { class: 'meta', text: '얼굴이 또렷한 아이 사진은 싣지 않거나, 흐리게 처리한 사진을 받아 다시 올리도록 안내해 주세요.' }));
     wrap.appendChild(use); wrap.appendChild(h('label', null, '보기 ', only)); wrap.appendChild(list);
     function usage() {
@@ -363,11 +364,11 @@
           if (!rows.length) { list.appendChild(h('p', { class: 'em', text: '해당하는 나눔이 없습니다.' })); return; }
           rows.forEach(function (s) {
             var el = item(s, urls, { lesson: true, admin: true }), acts = h('div', { class: 'acts' });
-            if (s.status !== 'approved') acts.appendChild(h('button', { class: 'btn', type: 'button', text: '싣기', onclick: function () {
-              if (s.status === 'rejected' && ((s.photos || []).length || s.video) && !confirm('싣지 않기로 할 때 ' + MEDIA + ' 파일은 지워졌습니다. 글만 실을까요?')) return;
+            // only a pending post is decided, once (007): an approved post comes down by 「지우기」, a rejected one is sent again as new
+            if (s.status === 'pending') acts.appendChild(h('button', { class: 'btn', type: 'button', text: '싣기', onclick: function () {
               review(s, 'approved').then(load, fail);
             } }));
-            if (s.status !== 'rejected') acts.appendChild(h('button', { class: 'btn ghost', type: 'button', text: '싣지 않기', onclick: function () {
+            if (s.status === 'pending') acts.appendChild(h('button', { class: 'btn ghost', type: 'button', text: '싣지 않기', onclick: function () {
               var note = prompt('싣지 않는 까닭을 짧게 적어 주세요. 올린 선생님께만 보입니다. (비워 두어도 됩니다)', '얼굴이 나온 사진이 있어 싣지 않았습니다.');
               if (note === null) return;
               review(s, 'rejected', note).then(load, fail);
