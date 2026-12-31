@@ -1,4 +1,4 @@
-/* 삶이 있는 신앙 — /admin/ (관리자만). Tabs: 회원 승인 (first) · 강의 신청 · 방문·조회 · 글 관리 · 꿈꾸답 출석 · 명단 내려받기 · 공지.
+/* 삶이 있는 신앙 — /admin/ (관리자만). Tabs: 회원 승인 (first) · 강의 신청 · 수업 나눔 (sharing.js) · 방문·조회 · 글 관리 · 꿈꾸답 출석 · 명단 내려받기 · 공지.
  * The page itself is public, but every call is checked on the server (RLS + is_admin()).
  * Hiding the menu is NOT the security; the database refuses non-admins. */
 (function () {
@@ -78,6 +78,10 @@
       }
       pane.appendChild(h('p', null, '「교사 교육」 화면에서 들어온 세미나 · 강의 신청입니다. 연락을 마치면 「연락했음」을 누르고, 일이 끝나면 지워 주세요(보관은 길어도 1년).'));
       pane.appendChild(list); load();
+    }],
+    ['shares', '수업 나눔', function (pane) {
+      if (window.FWLSharing) window.FWLSharing.adminPane(pane);
+      else pane.appendChild(h('p', { class: 'wait', text: '수업 나눔 화면을 불러오지 못했습니다. 새로 고침해 주세요.' }));
     }],
     ['visits', '방문·조회', function (pane) {
       A.api('POST', '/rest/v1/rpc/admin_stats', {}).then(function (s) {
@@ -201,7 +205,10 @@
       Array.prototype.forEach.call(bar.children, function (b, j) { b.setAttribute('aria-selected', i === j ? 'true' : 'false'); });
       pane.textContent = ''; TABS[i][2](pane);
     }
-    box.appendChild(bar); box.appendChild(pane); open(location.hash === '#talks' ? 1 : 0);
+    A.api('GET', '/rest/v1/lesson_shares?select=id&status=eq.pending').then(function (rows) {   // 「수업 나눔 N」 while posts wait
+      if (rows.length && bar.children[2]) bar.children[2].textContent = '수업 나눔 ' + rows.length;
+    }, function () {});
+    box.appendChild(bar); box.appendChild(pane); open(location.hash === '#talks' ? 1 : location.hash === '#shares' ? 2 : 0);
   }
   A.ready.then(paint); A.onChange(paint);
 })();

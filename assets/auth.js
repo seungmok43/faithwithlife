@@ -145,12 +145,18 @@
         a.parentNode.insertBefore(h('a', { class: 'adminbtn', href: ROOT + 'admin/', text: '회원 승인' }), a);
     });
     api('GET', '/rest/v1/profiles?select=id&status=eq.pending').then(function (rows) {
-      document.querySelectorAll('.adminbtn:not(.talkbtn)').forEach(function (b) { b.textContent = '회원 승인' + (rows.length ? ' ' + rows.length : ''); b.classList.toggle('has', rows.length > 0); });
+      document.querySelectorAll('.adminbtn:not(.talkbtn):not(.sharebtn)').forEach(function (b) { b.textContent = '회원 승인' + (rows.length ? ' ' + rows.length : ''); b.classList.toggle('has', rows.length > 0); });
     }, function () {});
     // 「강의 신청 N」 appears only while new requests wait
     api('GET', '/rest/v1/talk_requests?select=id&status=eq.new').then(function (rows) {
       document.querySelectorAll('.talkbtn').forEach(function (b) { b.remove(); });
       if (rows.length) document.querySelectorAll('.adminbtn').forEach(function (b) { b.parentNode.insertBefore(h('a', { class: 'adminbtn talkbtn has', href: ROOT + 'admin/?t#talks', text: '강의 신청 ' + rows.length }), b); });
+    }, function () {});
+    // 「수업 나눔 N」 appears only while posts wait for review (supabase/007_lesson_shares.sql)
+    api('GET', '/rest/v1/lesson_shares?select=id&status=eq.pending').then(function (rows) {
+      document.querySelectorAll('.sharebtn').forEach(function (b) { b.remove(); });
+      // phones: no room in the header row (it would overflow); the 「수업 나눔 N」 tab of /admin/ carries the count there
+      if (rows.length && !(window.matchMedia && matchMedia('(max-width: 600px)').matches)) document.querySelectorAll('.loginbtn').forEach(function (a) { a.parentNode.insertBefore(h('a', { class: 'adminbtn sharebtn has', href: ROOT + 'admin/#shares', text: '수업 나눔 ' + rows.length }), a.previousElementSibling || a); });
     }, function () {});
   }
 
@@ -359,7 +365,7 @@
   }).then(function () { return loadProfile(); }).then(function () { emit(); });
   ready.then(trackPage);
 
-  window.FWLAuth = { repaintAdmin: paintAdmin, track: track,
+  window.FWLAuth = { repaintAdmin: paintAdmin, track: track, token: token, base: BASE,
     configured: ON, root: ROOT, ready: ready, api: api, req: req, h: h, msg: msg, openModal: openModal, logout: logout, save: save,
     user: function () { return state.session && state.session.user; },
     profile: function () { return state.profile; },
