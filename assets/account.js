@@ -5,6 +5,31 @@
   var h = A.h;
   function say(el, t, err) { el.textContent = t; el.className = err ? 'out err' : 'out'; }
 
+  // every file in the member's own folder of the 「이 과 수업 나눔」 bucket (supabase/007_lesson_shares.sql)
+  var SHARES = 'lesson-shares';
+  function listShareFiles(uid) {
+    var all = [];
+    function page(off) {
+      return A.api('POST', '/storage/v1/object/list/' + SHARES, { prefix: uid, limit: 1000, offset: off }).then(function (rows) {
+        (rows || []).forEach(function (r) { if (r && r.name && r.id) all.push(uid + '/' + r.name); });   // folders have no id
+        return rows && rows.length === 1000 ? page(off + 1000) : all;
+      });
+    }
+    return page(0).catch(function (er) {
+      var s = String((er && (er.message || er.error)) || '');
+      if (/bucket not found/i.test(s)) return [];   // 007 not installed yet: nothing to delete
+      throw er;
+    });
+  }
+  function deleteShareFiles(uid) {
+    return listShareFiles(uid).then(function (names) {
+      var chunks = []; for (var i = 0; i < names.length; i += 100) chunks.push(names.slice(i, i + 100));
+      return chunks.reduce(function (pr, c) { return pr.then(function () { return A.api('DELETE', '/storage/v1/object/' + SHARES, { prefixes: c }); }); }, Promise.resolve())
+        .then(function () { return names.length ? listShareFiles(uid) : []; })
+        .then(function (left) { if (left.length) throw { message: 'files_left' }; });
+    });
+  }
+
   function paint() {
     box.textContent = '';
     if (!A.configured) { box.appendChild(h('p', { class: 'wait', text: '회원 기능은 아직 준비 중입니다. 설정이 끝나면 이곳에서 가입과 로그인을 합니다.' })); return; }
@@ -45,14 +70,18 @@
       h('button', { class: 'btn ghost', type: 'button', text: '이 기기에서 로그아웃', onclick: function () { A.logout(); } }));
 
     var del = h('section', { class: 'sec' }, h('h2', { text: '회원 탈퇴' }),
-      h('p', null, '탈퇴하면 계정, 회원 정보(이름·교회·부서·이메일), 내가 쓴 글과 신고 기록, 출석 기록이 바로 지워지며 되돌릴 수 없습니다.'));
+      h('p', null, '탈퇴하면 계정, 회원 정보(이름·교회·부서·이메일), 내가 쓴 글(「이 과 수업 나눔」의 글과 사진 포함)과 신고 기록, 출석 기록이 바로 지워지며 되돌릴 수 없습니다.'));
     var cf = h('input', { type: 'text', id: 'a-del', autocomplete: 'off' }), o3 = h('p', { class: 'out', role: 'status' });
     del.appendChild(h('form', { onsubmit: function (e) {
       e.preventDefault(); if (cf.value.trim() !== '탈퇴') { say(o3, '확인 칸에 「탈퇴」 두 글자를 적어 주세요.', true); return; }
-      A.api('POST', '/rest/v1/rpc/delete_my_account', {}).then(function (r) {
+      say(o3, '지우는 중…');
+      // 「이 과 수업 나눔」 photos first (Storage files are not removed by the database): stop if any is left
+      deleteShareFiles(u.id).then(function () { return A.api('POST', '/rest/v1/rpc/delete_my_account', {}); }, function (er) {
+        throw { message: (er && er.message === 'network' ? '연결이 원활하지 않아' : '수업 나눔 사진을 다 지우지 못해') + ' 탈퇴를 멈췄습니다. 잠시 뒤에 다시 해 주세요. 계속되면 문의 메일로 알려 주세요.', keep: true };
+      }).then(function (r) {
         if (r && r.ok) { A.save(null); box.textContent = ''; box.appendChild(h('p', { class: 'ok', text: '탈퇴했습니다. 그동안 함께해 주셔서 고맙습니다.' })); }
         else say(o3, A.msg(r), true);
-      }, function (er) { say(o3, A.msg(er), true); });
+      }, function (er) { say(o3, er && er.keep ? er.message : A.msg(er), true); });
     } }, h('label', { for: 'a-del', text: '확인을 위해 「탈퇴」라고 적어 주세요' }), cf, h('button', { class: 'btn danger', type: 'submit', text: '탈퇴하기' }), o3));
 
     if (landing === 'recovery') box.appendChild(pwSec);
