@@ -11,5 +11,6 @@ window.FWL_CONFIG = {
   siteUrl: 'https://www.faithwithlife.com',   // 메일 속 링크가 돌아올 주소
   mailReady: false,                           // 메일 발송(SMTP)을 연결하면 true → 비밀번호 찾기 메일이 열림
   pdfBucket: 'teacher-pdfs',
-  signedUrlSeconds: 300                       // 내려받기 링크 유효 시간(초)
+  signedUrlSeconds: 300,                      // 내려받기 링크 유효 시간(초)
+  sharingVideo: false                         // 「이 과 수업 나눔」 짧은 영상 올리기 (요금제를 정한 뒤 true)
 };

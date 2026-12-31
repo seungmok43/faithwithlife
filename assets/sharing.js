@@ -15,6 +15,8 @@
   var PHOTO_IN = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
   var VIDEO_EXT = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' };
   var DEPT = { child: '유년부', elementary: '초등부', middle: '중등부', high: '고등부' };
+  var VIDEO_ON = CFG.sharingVideo === true;   // owner 12-31: photos only at launch; video waits for a plan decision
+  var MEDIA = VIDEO_ON ? '사진·영상' : '사진';
   var SIGN_SECONDS = 3600;   // long enough to watch a short video without the link running out
 
   var css = '.fwl-sh{font:16px/1.65 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#1C2B18;word-break:keep-all;overflow-wrap:break-word}' +
@@ -45,9 +47,9 @@
     consent_faces_required: '「얼굴이 나온 아이는 보호자 동의를 받았습니다」에 표시해 주세요.',
     rate_limited: '하루에 세 번까지 올릴 수 있습니다. 내일 다시 올려 주세요.',
     not_member: '승인된 교사 회원만 올릴 수 있습니다.',
-    bad_media: '사진이나 영상 파일을 확인하지 못했습니다. 다시 골라 올려 주세요.',
-    'exceeded the maximum': '파일이 너무 큽니다. 영상은 30MB까지 올릴 수 있습니다.',
-    'Payload too large': '파일이 너무 큽니다. 영상은 30MB까지 올릴 수 있습니다.',
+    bad_media: (VIDEO_ON ? '사진이나 영상 파일' : '사진 파일') + '을 확인하지 못했습니다. 다시 골라 올려 주세요.',
+    'exceeded the maximum': VIDEO_ON ? '파일이 너무 큽니다. 영상은 30MB까지 올릴 수 있습니다.' : '파일이 너무 큽니다.',
+    'Payload too large': VIDEO_ON ? '파일이 너무 큽니다. 영상은 30MB까지 올릴 수 있습니다.' : '파일이 너무 큽니다.',
     'mime type': '올릴 수 없는 파일 형식입니다.'
   };
   function msg(e) {
@@ -178,7 +180,7 @@
     }
     if (s.video && urls[s.video]) el.appendChild(h('video', { src: urls[s.video], controls: true, preload: 'metadata', playsinline: true }));
     if ((s.photos || []).length + (s.video ? 1 : 0) > pics.length + (s.video && urls[s.video] ? 1 : 0))
-      el.appendChild(h('p', { class: 'cnt', text: '사진·영상 일부는 지워졌거나 열 수 없습니다.' }));
+      el.appendChild(h('p', { class: 'cnt', text: MEDIA + ' 일부는 지워졌거나 열 수 없습니다.' }));
     return el;
   }
   function deletePost(s) {
@@ -226,7 +228,7 @@
           rows.forEach(function (s) {
             var el = item(s, urls);
             if (me && s.user_id === me.id) el.appendChild(h('div', { class: 'acts' }, h('button', { class: 'lk', type: 'button', text: '지우기', onclick: function () {
-              if (!confirm('이 나눔과 사진·영상을 지울까요? 되돌릴 수 없습니다.')) return;
+              if (!confirm('이 나눔과 ' + MEDIA + '을 지울까요? 되돌릴 수 없습니다.')) return;
               deletePost(s).then(paint, function (e) { alert(msg(e)); });
             } })));
             list.appendChild(el);
@@ -279,7 +281,8 @@
         var body = ta.value.trim();
         if (!body) { out.textContent = '소감을 적어 주세요.'; return; }
         if (!ok.checked) { out.textContent = MSG.consent_faces_required; return; }
-        if (vd.files && vd.files[0] && !video) { out.textContent = '영상을 확인하는 중입니다. 잠시 뒤에 다시 눌러 주세요.'; return; }
+        if (!VIDEO_ON) video = null;
+        if (VIDEO_ON && vd.files && vd.files[0] && !video) { out.textContent = '영상을 확인하는 중입니다. 잠시 뒤에 다시 눌러 주세요.'; return; }
         var me = A.user(); if (!me) return;
         var g = A.gen();
         go.disabled = true; go.textContent = '사진을 줄이는 중…';
@@ -315,8 +318,8 @@
       } },
         h('label', { class: 'f', for: 'sh-bd', text: '소감' }), ta, cnt,
         h('label', { class: 'f', for: 'sh-ph', text: '사진 (' + LIM.photos + '장까지, 선택)' }), ph, pv,
-        h('label', { class: 'f', for: 'sh-vd', text: '짧은 영상 (1분 이내 · 30MB까지 · 1개, 선택)' }), vd, vinfo,
-        h('p', { class: 'note', text: '얼굴이 나온 사진·영상은 흐리게 처리하거나 싣지 않을 수 있습니다. 학생 실명과 개인 사정은 적지 말아 주세요. 올린 글은 관리자가 확인한 뒤 로그인한 선생님들께만 보입니다.' }),
+        VIDEO_ON ? h('label', { class: 'f', for: 'sh-vd', text: '짧은 영상 (1분 이내 · 30MB까지 · 1개, 선택)' }) : null, VIDEO_ON ? vd : null, VIDEO_ON ? vinfo : null,
+        h('p', { class: 'note', text: '얼굴이 나온 ' + MEDIA + '은 흐리게 처리하거나 싣지 않을 수 있습니다. 학생 실명과 개인 사정은 적지 말아 주세요. 올린 글은 관리자가 확인한 뒤 로그인한 선생님들께만 보입니다.' }),
         h('label', { class: 'ck', for: 'sh-ok' }, ok, h('span', { text: '얼굴이 나온 아이는 보호자 동의를 받았습니다' })),
         bar, out,
         h('div', { class: 'row' }, go, h('button', { class: 'gh', type: 'button', text: '그만두기', onclick: function () { formOpen = false; paint(); } })));
@@ -333,7 +336,7 @@
     var wrap = h('div', { class: 'fwl-sh' }); pane.appendChild(wrap);
     var only = h('select', null, h('option', { value: 'pending', text: '확인 대기' }), h('option', { value: 'approved', text: '실은 글' }), h('option', { value: 'rejected', text: '싣지 않은 글' }));
     var use = h('p', { class: 'meta' }), list = h('div');
-    wrap.appendChild(h('p', null, '선생님들이 올린 「이 과 수업 나눔」입니다. 「싣기」를 누르면 그 과 페이지에서 로그인한 선생님들께 보입니다. 「싣지 않기」를 누르면 사진·영상 파일도 함께 지워집니다.'));
+    wrap.appendChild(h('p', null, '선생님들이 올린 「이 과 수업 나눔」입니다. 「싣기」를 누르면 그 과 페이지에서 로그인한 선생님들께 보입니다. 「싣지 않기」를 누르면 ' + MEDIA + ' 파일도 함께 지워집니다.'));
     wrap.appendChild(h('p', { class: 'meta', text: '얼굴이 또렷한 아이 사진은 싣지 않거나, 흐리게 처리한 사진을 받아 다시 올리도록 안내해 주세요.' }));
     wrap.appendChild(use); wrap.appendChild(h('label', null, '보기 ', only)); wrap.appendChild(list);
     function usage() {
@@ -361,7 +364,7 @@
           rows.forEach(function (s) {
             var el = item(s, urls, { lesson: true, admin: true }), acts = h('div', { class: 'acts' });
             if (s.status !== 'approved') acts.appendChild(h('button', { class: 'btn', type: 'button', text: '싣기', onclick: function () {
-              if (s.status === 'rejected' && ((s.photos || []).length || s.video) && !confirm('싣지 않기로 할 때 사진·영상 파일은 지워졌습니다. 글만 실을까요?')) return;
+              if (s.status === 'rejected' && ((s.photos || []).length || s.video) && !confirm('싣지 않기로 할 때 ' + MEDIA + ' 파일은 지워졌습니다. 글만 실을까요?')) return;
               review(s, 'approved').then(load, fail);
             } }));
             if (s.status !== 'rejected') acts.appendChild(h('button', { class: 'btn ghost', type: 'button', text: '싣지 않기', onclick: function () {
@@ -370,7 +373,7 @@
               review(s, 'rejected', note).then(load, fail);
             } }));
             acts.appendChild(h('button', { class: 'btn ghost', type: 'button', text: '지우기', onclick: function () {
-              if (!confirm(s.author_name + ' 님의 나눔과 사진·영상을 지울까요? 되돌릴 수 없습니다.')) return;
+              if (!confirm(s.author_name + ' 님의 나눔과 ' + MEDIA + '을 지울까요? 되돌릴 수 없습니다.')) return;
               deletePost(s).then(load, fail);
             } }));
             el.appendChild(acts); list.appendChild(el);
