@@ -21,8 +21,15 @@
       throw er;
     });
   }
+  // posts first: files of a pending or approved post are locked in Storage until the post is gone (007)
+  function deleteSharePosts(uid) {
+    return A.api('DELETE', '/rest/v1/lesson_shares?user_id=eq.' + uid).catch(function (er) {
+      if (er && (er.code === 'PGRST205' || /Could not find the table/.test(er.message || ''))) return;   // 007 not installed yet: no posts
+      throw er;
+    });
+  }
   function deleteShareFiles(uid) {
-    return listShareFiles(uid).then(function (names) {
+    return deleteSharePosts(uid).then(function () { return listShareFiles(uid); }).then(function (names) {
       var chunks = []; for (var i = 0; i < names.length; i += 100) chunks.push(names.slice(i, i + 100));
       return chunks.reduce(function (pr, c) { return pr.then(function () { return A.api('DELETE', '/storage/v1/object/' + SHARES, { prefixes: c }); }); }, Promise.resolve())
         .then(function () { return names.length ? listShareFiles(uid) : []; })
@@ -77,7 +84,7 @@
       say(o3, '지우는 중…');
       // 「이 과 수업 나눔」 photos first (Storage files are not removed by the database): stop if any is left
       deleteShareFiles(u.id).then(function () { return A.api('POST', '/rest/v1/rpc/delete_my_account', {}); }, function (er) {
-        throw { message: (er && er.message === 'network' ? '연결이 원활하지 않아' : '수업 나눔 사진을 다 지우지 못해') + ' 탈퇴를 멈췄습니다. 잠시 뒤에 다시 해 주세요. 계속되면 문의 메일로 알려 주세요.', keep: true };
+        throw { message: (er && er.message === 'network' ? '연결이 원활하지 않아' : '수업 나눔 글과 사진을 다 지우지 못해') + ' 탈퇴를 멈췄습니다. 잠시 뒤에 다시 해 주세요. 계속되면 문의 메일로 알려 주세요.', keep: true };
       }).then(function (r) {
         if (r && r.ok) { A.save(null); box.textContent = ''; box.appendChild(h('p', { class: 'ok', text: '탈퇴했습니다. 그동안 함께해 주셔서 고맙습니다.' })); }
         else say(o3, A.msg(r), true);
